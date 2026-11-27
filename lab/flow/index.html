@@ -1,0 +1,1414 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<meta name="robots" content="noindex,nofollow" />
+<meta name="theme-color" content="#0A0F0A" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23151515'/%3E%3Ctext x='16' y='21.5' font-family='Arial' font-weight='700' font-size='12' fill='%23e3f45c' text-anchor='middle'%3EAFW%3C/text%3E%3C/svg%3E" />
+<title>Flow · Agung Fitrah Wibowo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --bg:#0A0F0A;
+    --bg2:#0D110D;
+    --panel:#111511;
+    --panel2:#141A14;
+    --line:rgba(230,240,225,.09);
+    --line-soft:rgba(230,240,225,.055);
+    --lime:#C6F16D;
+    --lime2:#BFF747;
+    --lime-dim:rgba(198,241,109,.55);
+    --text:#EDF1E9;
+    --grey:#9AA294;
+    --grey2:#6E7568;
+    --radius:14px;
+    --font:'Manrope',system-ui,-apple-system,'Segoe UI',sans-serif;
+    --mono:'JetBrains Mono',ui-monospace,monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  html:focus-within{scroll-behavior:smooth}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:var(--font);
+    font-size:16px;
+    line-height:1.6;
+    overflow-x:hidden;
+    -webkit-font-smoothing:antialiased;
+  }
+  ::selection{background:var(--lime);color:#0A0F0A}
+  a{color:inherit}
+  button,[role="button"],a.btn,a.chip-link{min-height:44px}
+  :focus-visible{outline:2px solid var(--lime);outline-offset:3px;border-radius:4px}
+
+  /* ---------- WebGL shader canvas (ambient) ---------- */
+  #gl-bg{
+    position:fixed;inset:0;width:100%;height:100%;
+    z-index:0;pointer-events:none;
+    /* static fallback if WebGL unavailable */
+    background:
+      radial-gradient(560px 380px at 88% 6%, rgba(140,190,60,.20), transparent 65%),
+      radial-gradient(700px 480px at 6% 88%, rgba(120,180,55,.13), transparent 65%),
+      var(--bg);
+  }
+  .gl-panel-canvas{
+    position:absolute;inset:0;width:100%;height:100%;pointer-events:none;
+    background:radial-gradient(420px 300px at 70% 20%, rgba(190,247,71,.35), transparent 70%),linear-gradient(160deg,#3d5a17,#22350d 60%,#182608);
+  }
+
+   /* ---------- page frame ---------- */
+  body{background:var(--bg)}
+  .frame{
+    position:relative;margin:0;background:var(--bg);
+    --gut:clamp(8px,1.8vw,24px);
+  }
+  /* rel kiri-kanan: menempel ke lebar konten (1180px), bukan ke tepi layar */
+  .frame{--rail:max(var(--gut),calc(50% - 590px))}
+  .frame::before,.frame::after{
+    content:"";position:absolute;top:0;bottom:0;width:1px;z-index:2;pointer-events:none;background:var(--line);
+  }
+  .frame::before{left:var(--rail)}
+  .frame::after{right:var(--rail)}
+
+  /* pita arsir pemisah antar-section + garis di bawah baris tag */
+  main>section:not(.hero){
+    background-image:
+      repeating-linear-gradient(90deg,rgba(230,240,225,.08) 0 1px,transparent 1px 4px),
+      linear-gradient(var(--line),var(--line)),
+      linear-gradient(var(--line),var(--line));
+    background-size:100% 20px,100% 1px,min(calc(100% - 2 * var(--gut)),1180px) 1px;
+    background-position:0 0,0 20px,50% 80px;
+    background-repeat:no-repeat;
+  }
+
+  /* CTA: tanpa pita arsir dan garis melintang */
+  main>section.cta{background-image:none}
+
+  /* ---------- grid: terang di sebagian sisi, hilang di sisi lain ---------- */
+  section::before{
+    content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
+    background-image:
+      linear-gradient(rgba(230,240,225,.14) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(230,240,225,.14) 1px, transparent 1px);
+    background-size:var(--cx,72px) var(--cy,72px);
+    background-position:var(--gx,0px) 0;
+    -webkit-mask-image:radial-gradient(ellipse 46% 58% at var(--g1x,10%) var(--g1y,28%),#000,transparent 78%),radial-gradient(ellipse 40% 50% at var(--g2x,92%) var(--g2y,82%),rgba(0,0,0,.7),transparent 78%);
+    mask-image:radial-gradient(ellipse 46% 58% at var(--g1x,10%) var(--g1y,28%),#000,transparent 78%),radial-gradient(ellipse 40% 50% at var(--g2x,92%) var(--g2y,82%),rgba(0,0,0,.7),transparent 78%);
+  }
+  section:nth-of-type(2n)::before{--g1x:88%;--g1y:18%;--g2x:8%;--g2y:88%}
+  section:nth-of-type(3n)::before{--g1x:50%;--g1y:100%;--g2x:100%;--g2y:10%}
+
+  .wrap{max-width:1180px;margin:0 auto;padding:0 24px;position:relative;z-index:2}
+
+  /* ---------- navbar (smart hide/show) ---------- */
+  header.nav{
+    position:fixed;top:0;left:0;right:0;z-index:50;
+    background:rgba(10,15,10,.82);
+    backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+    border-bottom:1px solid var(--line);
+    transition:transform .45s cubic-bezier(.22,1,.36,1);
+  }
+  header.nav.hidden{transform:translateY(-140%)}
+  header.nav{--gut:clamp(8px,1.8vw,24px);--rail:max(var(--gut),calc(50% - 590px))}
+  header.nav::before,header.nav::after{content:"";position:absolute;top:0;bottom:0;width:1px;background:var(--line);pointer-events:none}
+  header.nav::before{left:var(--rail)}
+  header.nav::after{right:var(--rail)}
+  .nav-in{max-width:1180px;margin:0 auto;padding:0 24px;height:64px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+  .nav-side{display:flex;align-items:center;gap:26px;flex:1}
+  .nav-side.right{justify-content:flex-end}
+  .nav-side>a,.dd-btn{
+    font-family:var(--font);font-size:13.5px;font-weight:600;color:var(--grey);text-decoration:none;
+    display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 2px;
+    background:none;border:none;cursor:pointer;transition:color .3s;
+  }
+  .nav-side>a:hover{color:var(--text)}
+  .dd{position:relative;display:inline-flex}
+  .dd-btn svg{width:10px;height:10px;transition:transform .3s}
+  .dd:hover .dd-btn,.dd:focus-within .dd-btn{color:var(--text)}
+  .dd:hover .dd-btn svg,.dd:focus-within .dd-btn svg{transform:rotate(180deg)}
+  .dd-menu{
+    position:absolute;top:100%;left:-14px;min-width:200px;padding:8px;
+    background:rgba(14,19,14,.97);border:1px solid var(--line);border-radius:12px;
+    opacity:0;visibility:hidden;transform:translateY(6px);
+    transition:opacity .3s,transform .3s,visibility .3s;
+  }
+  .nav-side.right .dd-menu{left:auto;right:-14px}
+  .dd:hover .dd-menu,.dd:focus-within .dd-menu{opacity:1;visibility:visible;transform:none}
+  .dd-menu a{display:flex;align-items:center;min-height:40px;padding:0 12px;border-radius:8px;color:var(--grey);font-size:13.5px;font-weight:600;text-decoration:none;transition:background .3s,color .3s}
+  .dd-menu a:hover{background:rgba(198,241,109,.08);color:var(--text)}
+  .brand{display:flex;align-items:center;gap:9px;font-weight:800;font-size:18px;letter-spacing:-.02em;text-decoration:none;white-space:nowrap}
+  .brand .mark{
+    width:26px;height:26px;border-radius:7px;background:var(--lime);color:#0A0F0A;
+    display:grid;place-items:center;font-size:15px;font-weight:800;line-height:1;
+    box-shadow:0 0 18px rgba(198,241,109,.45);
+  }
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    font-family:var(--font);font-size:14px;font-weight:700;text-decoration:none;cursor:pointer;
+    padding:11px 22px;border-radius:9px;border:1px solid transparent;
+    transition:transform .25s cubic-bezier(.22,1,.36,1), box-shadow .25s, background .2s, border-color .2s;
+    white-space:nowrap;
+  }
+  .btn-lime{background:var(--lime);color:#101408;box-shadow:0 0 0 rgba(198,241,109,0)}
+  .btn-lime:hover{background:var(--lime2);box-shadow:0 0 26px rgba(198,241,109,.35);transform:translateY(-1px)}
+  .btn-ghost{background:rgba(255,255,255,.02);color:var(--text);border-color:rgba(230,240,225,.22)}
+  .btn-ghost:hover{border-color:var(--lime-dim);transform:translateY(-1px)}
+  .btn-soft{background:rgba(255,255,255,.09);color:var(--text);border-color:rgba(255,255,255,.12)}
+  .btn-soft:hover{background:rgba(255,255,255,.15);transform:translateY(-1px)}
+  .btn-sm{padding:9px 16px;font-size:13px}
+  .nav-cta{display:inline-flex}
+  .lang-btn{min-width:48px;font-family:var(--mono);letter-spacing:.04em}
+
+  @media (max-width:820px){
+    .nav-side>a,.dd{display:none}
+    .nav-side>a.keep,.nav-side>.nav-cta{display:inline-flex}
+  }
+
+  main{position:relative;z-index:1}
+  section{position:relative;border-top:1px solid var(--line)}
+  .sec-tag{
+    display:flex;width:fit-content;align-items:center;gap:10px;
+    font-size:14px;font-weight:500;color:var(--text);
+    margin-top:14px;
+  }
+  .sec-tag .num{
+    border:1px solid rgba(230,240,225,.28);background:rgba(230,240,225,.06);color:var(--text);
+    font-weight:600;font-size:11px;width:22px;height:22px;border-radius:6px;
+    display:grid;place-items:center;font-family:var(--font);
+  }
+  .sec-tag.center{margin-left:auto;margin-right:auto}
+
+  h1,h2{font-weight:500;letter-spacing:-.035em;line-height:1.1}
+  h1{font-size:clamp(34px,5vw,54px)}
+  h2{font-size:clamp(28px,3.8vw,44px)}
+  .grey-line{color:#7d8478}
+  .lead{color:var(--grey);font-size:16.5px;max-width:520px}
+  .badge{
+    display:inline-flex;align-items:center;gap:8px;
+    border:1px solid var(--line);border-radius:999px;padding:7px 16px;
+    font-size:12.5px;font-weight:600;color:var(--grey);background:rgba(17,21,17,.7);
+  }
+
+  /* ---------- reveal + parallax ---------- */
+  .rv{transform:translateY(30px);transition:transform .85s cubic-bezier(.22,1,.36,1)}
+  .rv.in{transform:none}
+  .rv-d1{transition-delay:.08s}.rv-d2{transition-delay:.16s}.rv-d3{transition-delay:.24s}
+  [data-plx]{will-change:transform}
+
+  /* ---------- HERO ---------- */
+  .hero{padding:158px 0 30px;border-top:none;text-align:center;overflow:hidden}
+  .hero-glow{
+    position:absolute;border-radius:50%;filter:blur(90px);pointer-events:none;z-index:0;
+  }
+  .hero-glow.g1{width:480px;height:480px;background:rgba(150,205,70,.16);top:-120px;right:-100px}
+  .hero-glow.g2{width:420px;height:420px;background:rgba(120,180,55,.10);bottom:-160px;left:-120px}
+  .hero h1{margin:26px auto 0;max-width:820px}
+  .hero .sub{margin:22px auto 0;color:var(--grey);font-size:16.5px;max-width:520px}
+  .hero .cta-row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:30px}
+  .hero .tagline{margin-top:16px;font-family:var(--mono);font-size:12.5px;color:var(--grey2);letter-spacing:.02em}
+
+  .flow-wrap{margin:44px auto 10px;max-width:1060px;position:relative;z-index:2}
+  .flow-wrap svg{width:100%;height:auto;display:block;overflow:visible}
+  .nodes{opacity:.72}
+  .node-box{fill:#141914;stroke:rgba(230,240,225,.14);stroke-width:1}
+  .node-title{fill:#EDF1E9;font-family:var(--font);font-size:12.5px;font-weight:600}
+  .node-tile{fill:rgba(230,240,225,.07);stroke:rgba(230,240,225,.14);stroke-width:1}
+  .node-ico{fill:none;stroke:#e4e9dc;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+  .node-ico.fill{fill:#e4e9dc;stroke:none}
+  .path-base{fill:none;stroke:rgba(198,241,109,.13);stroke-width:1.4}
+  /* star trails: empat lapis berekor, kepala sejajar */
+  .path-flow{
+    fill:none;stroke:var(--lime);stroke-linecap:butt;
+    stroke-dasharray:var(--l,60px) 2000px;
+    animation:trail 3.2s linear infinite;
+  }
+  .path-flow.slow{animation-duration:4.4s}
+  .path-flow.fast{animation-duration:2.4s}
+.trail-1{--l:420px;stroke-width:0.8;opacity:0.08}
+    .trail-2{--l:320px;stroke-width:1.0;opacity:0.12}
+    .trail-3{--l:240px;stroke-width:1.2;opacity:0.18}
+    .trail-4{--l:170px;stroke-width:1.4;opacity:0.26}
+    .trail-5{--l:115px;stroke-width:1.7;opacity:0.38}
+    .trail-6{--l:70px;stroke-width:2.0;opacity:0.55}
+    .trail-7{--l:38px;stroke-width:2.3;opacity:0.8;filter:drop-shadow(0 0 4px rgba(198,241,109,.7))}
+    .trail-8{--l:16px;stroke-width:2.6;opacity:1;filter:drop-shadow(0 0 5px rgba(198,241,109,.95)) drop-shadow(0 0 12px rgba(198,241,109,.45))}
+  @keyframes trail{from{stroke-dashoffset:var(--l)}to{stroke-dashoffset:calc(var(--l) - 1500px)}}
+  .center-halo{fill:rgba(198,241,109,.2)}
+  .center-box{fill:#171d12;stroke:rgba(198,241,109,.55);stroke-width:1.4;filter:drop-shadow(0 0 22px rgba(198,241,109,.35))}
+  .center-name{fill:#EDF1E9;font-family:var(--font);font-size:18px;font-weight:700;letter-spacing:-.01em}
+  .center-role{fill:#a9df7e;font-family:var(--mono);font-size:9.5px}
+  @media (max-width:640px){
+    .node-title{font-size:15px}
+  }
+
+  /* ---------- ABOUT / tabs ---------- */
+  .about{padding:26px 0 84px}
+  .about-head{display:flex;justify-content:space-between;align-items:flex-end;gap:32px;flex-wrap:wrap;margin-top:44px}
+  .about-grid{display:grid;grid-template-columns:1.15fr .85fr;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;margin-top:48px;background:var(--bg2)}
+  .tabs{display:flex;border-bottom:1px solid var(--line)}
+  .tab{
+    flex:1;background:transparent;border:none;border-right:1px solid var(--line);
+    color:var(--grey);font-family:var(--font);font-size:13.5px;font-weight:600;
+    padding:18px 10px;cursor:pointer;min-height:52px;position:relative;transition:color .25s,background .25s;
+  }
+  .tab:last-child{border-right:none}
+  .tab[aria-selected="true"]{color:var(--text);background:radial-gradient(ellipse 75% 110% at 50% 100%,rgba(198,241,109,.2),rgba(198,241,109,.04) 55%,transparent 85%)}
+  .tab[aria-selected="true"]::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--lime);box-shadow:0 0 12px var(--lime)}
+  .tab-body{padding:44px 40px 40px}
+  .tab-kicker{font-family:var(--mono);font-size:12px;color:var(--lime);margin-bottom:14px}
+  .tab-body h3{font-size:21px;font-weight:700;letter-spacing:-.01em;margin-bottom:12px}
+  .tab-body p{color:var(--grey);font-size:15.5px;max-width:420px;margin-bottom:26px}
+  .about-panel{position:relative;min-height:380px;overflow:hidden;border-left:1px solid var(--line)}
+  .panel-card{
+    position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+    width:min(78%,320px);background:rgba(16,22,10,.55);border:1px solid rgba(255,255,255,.22);
+    border-radius:12px;padding:18px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+    color:#f2f6e8;z-index:2;
+  }
+  .panel-card .pc-label{font-size:12px;opacity:.75;margin-bottom:10px}
+  .panel-card .pc-text{font-size:14.5px;line-height:1.55;font-weight:600}
+  .panel-card .pc-row{display:flex;justify-content:space-between;align-items:center;margin-top:14px}
+  .panel-card .pc-plus{font-size:20px;opacity:.8}
+  .panel-card .pc-send{width:34px;height:34px;border-radius:8px;background:var(--lime);color:#101408;display:grid;place-items:center;font-weight:800}
+  .panel-chips{position:absolute;left:50%;transform:translateX(-50%);bottom:26px;display:flex;gap:8px;z-index:2;flex-wrap:wrap;justify-content:center;width:92%}
+  .panel-chips span{font-size:11.5px;font-weight:600;background:rgba(10,16,6,.55);border:1px solid rgba(255,255,255,.2);color:#eef4df;padding:6px 12px;border-radius:999px}
+  @media (max-width:860px){
+    .about-grid{grid-template-columns:1fr}
+    .about-panel{border-left:none;border-top:1px solid var(--line);min-height:340px}
+    .tab-body{padding:34px 24px 32px}
+  }
+
+  /* ---------- BENEFITS ---------- */
+  .benefits{padding:26px 0 0;text-align:center;overflow:hidden}
+  .benefits::after{
+    content:"";position:absolute;left:50%;bottom:-200px;width:1000px;height:380px;transform:translateX(-50%);
+    background:radial-gradient(closest-side,rgba(150,205,70,.26),transparent);filter:blur(30px);pointer-events:none;
+  }
+  .benefits h2{margin-top:40px}
+  .benefits .lead{margin:18px auto 0}
+  .ben-grid{display:grid;grid-template-columns:repeat(3,1fr);margin-top:56px;border-top:1px solid var(--line);text-align:center}
+  .ben{position:relative;padding:48px 34px 54px;border-right:1px solid var(--line)}
+  .ben:last-child{border-right:none}
+  .ben-grid{position:relative;border-bottom:1px solid var(--line);border-left:1px solid var(--line);border-right:1px solid var(--line)}
+  .ben::before,.ben::after,.ben-grid::before,.ben-grid::after{
+    content:"";position:absolute;width:11px;height:11px;z-index:1;
+    background:
+      linear-gradient(#e9ece2,#e9ece2) center/1px 100% no-repeat,
+      linear-gradient(#e9ece2,#e9ece2) center/100% 1px no-repeat;
+  }
+  .ben::before{top:-6px;left:-6px}
+  .ben::after{bottom:-6px;left:-6px}
+  .ben-grid::before{top:-6px;right:-6px}
+  .ben-grid::after{bottom:-6px;right:-6px}
+  .ben .ico{
+    width:58px;height:58px;margin:0 auto 22px;border-radius:50%;display:grid;place-items:center;color:#f4f6ee;
+    background:radial-gradient(circle at 35% 28%,#b9bdb2,#5d6158 58%,#262922);
+    box-shadow:0 0 0 4px rgba(230,240,225,.07),inset 0 1px 1px rgba(255,255,255,.35),0 6px 18px rgba(0,0,0,.5);
+  }
+  .ben .ico svg{width:24px;height:24px}
+  .ben h3{font-size:17px;font-weight:600;margin-bottom:10px}
+  .ben p{color:var(--grey);font-size:14.5px;max-width:280px;margin:0 auto}
+  @media (max-width:860px){
+    .ben-grid{grid-template-columns:1fr}
+    .ben{border-right:none;border-bottom:1px solid var(--line)}
+    .ben:last-child{border-bottom:none}
+  }
+
+  /* ---------- HOW IT WORKS ---------- */
+  .how{padding:26px 0 90px}
+  .how-grid{display:grid;grid-template-columns:1fr 1fr;gap:60px;margin-top:96px}
+  .how-left{position:relative}
+  .how-left .sticky{position:sticky;top:max(110px,calc(50vh - 170px))}
+  .how-left p{color:var(--grey);margin-top:20px;max-width:400px;font-size:15.5px}
+  .steps{position:relative;padding-left:44px}
+  .steps .tl{position:absolute;left:-1.5px;top:20px;bottom:8px;width:20px;overflow:visible}
+  .step{padding:6px 0 44px;position:relative}
+  .step:last-child{padding-bottom:4px}
+  .step .sdot{
+    position:absolute;left:-44px;top:12px;width:17px;height:17px;border-radius:50%;
+    border:1px solid rgba(230,240,225,.3);background:var(--bg);display:grid;place-items:center;
+  }
+  .step .sdot::after{content:"";width:6px;height:6px;border-radius:50%;background:#4c5546}
+  .step .sdot,.step .sdot::after{transition:border-color .4s,background .4s,box-shadow .4s}
+  .steps .tl .path-base{stroke:rgba(230,240,225,.3);stroke-dasharray:2 5}
+  .step.active .sdot{border-color:var(--lime);box-shadow:0 0 14px rgba(198,241,109,.45)}
+  .step.active .sdot::after{background:var(--lime);box-shadow:0 0 10px var(--lime)}
+  .step h3,.step p,.step .s-num{transition:opacity .4s,filter .4s}
+  .step .s-num{font-family:var(--mono);font-size:12px;color:var(--lime);margin-bottom:8px}
+  .step h3{font-size:24px;font-weight:500;letter-spacing:-.02em;margin-bottom:8px}
+  .step p{color:var(--grey);font-size:15px;max-width:420px}
+  .step[data-d] h3,.step[data-d] p,.step[data-d] .s-num{opacity:var(--o);filter:blur(var(--b))}
+  .step[data-d="1"]{--o:.55;--b:1.5px}.step[data-d="2"]{--o:.32;--b:3px}.step[data-d="3"]{--o:.18;--b:4.5px}
+  @media (max-width:860px){
+    .how-grid{grid-template-columns:1fr;gap:36px}
+    .how-left .sticky{position:static}
+  }
+
+  /* ---------- WORKFLOW BUILDER ---------- */
+  .builder{padding:26px 0 84px}
+  .builder-head{display:flex;justify-content:space-between;align-items:flex-end;gap:32px;flex-wrap:wrap;margin-top:44px}
+  .wf{
+    margin-top:52px;border:1px solid var(--line);border-radius:var(--radius);
+    background-color:var(--bg2);
+    background-image:radial-gradient(rgba(230,240,225,.11) 1px,transparent 1px);
+    background-size:22px 22px;
+    padding:40px;overflow:hidden;
+  }
+  .wf-fit{width:100%}
+  .wf-stage{position:relative;width:1060px;height:480px;margin:0 auto;transform-origin:0 0}
+  .wf-lines{position:absolute;inset:0;width:1060px;height:480px;overflow:visible}
+  .wf-stage>.wf-card,.wf-stage>.wf-out{position:absolute;z-index:1}
+  .c-trig{left:0;top:35px;width:220px;height:250px}
+  .c-dtc{left:280px;top:20px;width:240px;height:215px}
+  .c-ref{left:290px;top:300px;width:220px;height:160px}
+  .c-rout{left:600px;top:130px;width:190px;height:250px}
+  .o1,.o2,.o3{left:840px;width:220px}
+  .o1{top:60px}.o2{top:225px}.o3{top:390px}
+  .wf-card{
+    background:var(--panel);border:1px solid var(--line);border-radius:12px;
+    padding:18px;overflow:hidden;
+  }
+  .wf-card.hot{border-color:rgba(198,241,109,.5);box-shadow:0 0 30px rgba(198,241,109,.10)}
+  .wf-card .wc-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+  .wf-card .wc-name{font-size:13.5px;font-weight:700;display:flex;gap:8px;align-items:center}
+  .wf-card .wc-name .cdot{width:8px;height:8px;border-radius:2px}
+  .wf-card .wc-dots{color:var(--grey2);font-size:14px;letter-spacing:2px}
+  .wf-card .wc-inner{background:var(--panel2);border:1px solid var(--line-soft);border-radius:8px;padding:12px;font-size:12.5px;color:var(--grey);line-height:1.55}
+  .wf-card .wc-inner b{color:var(--text);font-weight:600}
+  .wf-tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+  .wf-tags span{font-size:11px;font-weight:600;background:#1b211a;border:1px solid var(--line);padding:5px 10px;border-radius:6px;color:#cfd6c6}
+  .run-pill{background:var(--lime);color:#101408;font-size:11.5px;font-weight:800;padding:5px 12px;border-radius:6px}
+  .wf-out{
+    display:flex;align-items:center;gap:12px;background:var(--panel);border:1px solid var(--line);
+    border-radius:10px;padding:12px 14px;
+  }
+  .wf-out .o-ico{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;font-weight:800;font-size:13px;flex-shrink:0}
+  .wf-out .o-dots{display:none}
+  .wf-out .o-name{white-space:nowrap;font-size:13px;font-weight:700;line-height:1.3}
+  .wf-out .o-sub{font-size:11.5px;color:var(--grey)}
+  .wf-out .o-dots{margin-left:auto;color:var(--grey2);letter-spacing:2px}
+  @media (max-width:860px){
+    .wf{padding:30px 18px}
+    .wf-fit{height:auto!important}
+    .wf-stage{width:auto;height:auto;transform:none!important;display:flex;flex-direction:column;align-items:center}
+    .wf-lines{display:none}
+    .wf-stage>.wf-card,.wf-stage>.wf-out{position:relative;left:auto;top:auto;width:min(100%,340px);height:auto}
+    .wf-stage>.wf-card+.wf-card,.wf-stage>.wf-card+.wf-out{margin-top:26px}
+    .wf-stage>.wf-card+.wf-card::before,.wf-stage>.wf-card+.wf-out::before{position:absolute;content:"";position:absolute;left:50%;top:-26px;height:26px;width:1px;background:rgba(198,241,109,.4)}
+    .wf-stage>.wf-out+.wf-out{margin-top:14px}
+    .wf-stage>.wf-out+.wf-out::before{content:"";position:absolute;left:50%;width:1px;background:rgba(198,241,109,.4);height:14px;top:-14px}
+  }
+
+  /* ---------- TOOLS ---------- */
+  .tools{padding:26px 0 84px}
+  .tools-split{display:grid;grid-template-columns:.7fr 1.5fr;gap:40px;align-items:end;margin-top:48px}
+  .tools-grid{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--line);overflow:hidden;background:var(--bg2)}
+  .tool{
+    display:flex;align-items:center;justify-content:center;gap:10px;min-height:128px;padding:24px 14px;
+    border-right:1px solid var(--line);border-bottom:1px solid var(--line);
+    color:#9ea696;transition:background .3s,color .3s;
+  }
+  .tool:hover{background:rgba(198,241,109,.045);color:#dfe6d4}
+  .tool svg{width:24px;height:24px;flex-shrink:0}
+  .tool .t-mark{font-size:18px;font-weight:700;letter-spacing:-.02em}
+  .tool:nth-child(4n){border-right:none}
+  .tool:nth-child(n+5){border-bottom:none}
+  .tools-note{display:flex;flex-direction:column;align-items:flex-start;gap:22px}
+  .tools-note p{font-size:16px;font-weight:600;max-width:240px}
+  @media (max-width:860px){
+    .tools-split{grid-template-columns:1fr;gap:28px}
+    .tools-grid{grid-template-columns:repeat(2,1fr)}
+    .tool:nth-child(4n){border-right:1px solid var(--line)}
+    .tool:nth-child(2n){border-right:none}
+    .tool:nth-child(n+5){border-bottom:1px solid var(--line)}
+    .tool:nth-child(n+7){border-bottom:none}
+  }
+
+  /* ---------- KARYA ---------- */
+  .works{padding:26px 0 84px}
+  .works-grid{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:48px}
+  .work{
+    border:1px solid var(--line);border-radius:var(--radius);background:var(--bg2);
+    padding:38px 36px;position:relative;overflow:hidden;
+  }
+  .work::before{
+    content:"";position:absolute;width:340px;height:340px;border-radius:50%;
+    background:rgba(150,205,70,.10);filter:blur(80px);top:-160px;right:-120px;pointer-events:none;
+  }
+  .work .w-tag{font-family:var(--mono);font-size:11.5px;color:var(--lime);letter-spacing:.04em;text-transform:uppercase}
+  .work h3{font-size:25px;font-weight:700;letter-spacing:-.02em;margin:14px 0 12px;line-height:1.25}
+  .work p{color:var(--grey);font-size:15px;max-width:440px}
+  .work .w-meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:22px}
+  .work .w-meta span{font-size:12px;font-weight:600;border:1px solid var(--line);border-radius:999px;padding:6px 13px;color:#cfd6c6;background:rgba(255,255,255,.02)}
+  @media (max-width:860px){.works-grid{grid-template-columns:1fr}}
+
+  /* ---------- CTA ---------- */
+  .cta{padding:0 0 90px;text-align:center;overflow:hidden}
+  .cta-lines{position:absolute;inset:0;pointer-events:none}
+  .gl-cta{
+    position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;
+    -webkit-mask-image:radial-gradient(ellipse 75% 95% at 94% 0%,#000 0%,transparent 72%),radial-gradient(ellipse 45% 55% at 4% 100%,rgba(0,0,0,.8),transparent 75%);
+    mask-image:radial-gradient(ellipse 75% 95% at 94% 0%,#000 0%,transparent 72%),radial-gradient(ellipse 45% 55% at 4% 100%,rgba(0,0,0,.8),transparent 75%);
+  }
+  .cta-lines svg{width:100%;height:100%}
+  .cta .badge{margin-bottom:24px}
+  .cta h2{font-size:clamp(30px,4.2vw,46px)}
+  .cta p{color:var(--grey);margin:18px auto 0;max-width:480px;font-size:16px}
+  .cta .cta-row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:32px}
+  .cta-mail{margin-top:22px;font-family:var(--mono);font-size:13.5px;color:var(--grey)}
+  .cta-mail a{color:var(--lime);text-decoration:none;border-bottom:1px solid rgba(198,241,109,.4);padding-bottom:2px}
+  .cta-inner{position:relative;padding:110px 24px 20px;z-index:2}
+
+  /* ---------- FOOTER ---------- */
+  footer{border-top:1px solid var(--line);background:#050705;position:relative;z-index:0;overflow:hidden}
+  .foot-grid{display:grid;grid-template-columns:1.8fr 1fr 1fr 1fr;gap:36px;padding:64px 0 10px;position:relative;z-index:2}
+  .foot-brand p{color:#c9cfc2;font-size:14px;max-width:250px;margin-top:14px}
+  .foot-col h4{font-size:14px;font-weight:500;color:var(--lime);margin-bottom:14px;font-family:var(--font)}
+  .foot-col a{display:flex;align-items:center;min-height:34px;color:var(--text);text-decoration:none;font-size:14.5px;transition:color .3s}
+  .foot-col a:hover{color:var(--lime)}
+  .giant{
+    font-size:clamp(90px,19vw,300px);font-weight:700;letter-spacing:-.03em;line-height:.8;
+    color:rgba(237,241,233,.075);text-align:center;user-select:none;pointer-events:none;
+    white-space:nowrap;margin:24px 0 -.3em;
+  }
+  .foot-links{display:flex;gap:22px}
+  .foot-links a{color:var(--text);text-decoration:none;transition:color .3s}
+  .foot-links a:hover{color:var(--lime)}
+  .foot-bar{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:20px 0 14px;font-size:13.5px;color:#c9cfc2;position:relative;z-index:2}
+  @media (max-width:860px){.foot-grid{grid-template-columns:1fr 1fr}}
+
+  @media (prefers-reduced-motion: reduce){
+    html{scroll-behavior:auto}
+    .path-flow{animation:none;stroke-dasharray:none;opacity:.4}
+    .path-flow:not(.trail-1){display:none}
+    .rv{transform:none;transition:none}
+    header.nav{transition:none}
+    .btn{transition:none}
+  }
+</style>
+</head>
+<body>
+
+<!-- ============ NAVBAR ============ -->
+<header class="nav" id="topnav">
+  <div class="nav-in">
+    <nav class="nav-side" aria-label="Menu kiri">
+      <a href="#beranda" class="keep">Home</a>
+      <div class="dd">
+        <button class="dd-btn" type="button" aria-haspopup="true"><span data-t="navProcess">Proses</span> <svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5"/></svg></button>
+        <div class="dd-menu"><a href="#tentang" data-t="ddHow">Proses Kerja</a><a href="#alur" data-t="ddSteps">Alur Kerja</a><a href="#builder">Workflow</a></div>
+      </div>
+      <div class="dd">
+        <button class="dd-btn" type="button" aria-haspopup="true"><span data-t="navWork">Karya</span> <svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5"/></svg></button>
+        <div class="dd-menu"><a href="#karya">SIMRS Adam Malik</a><a href="#karya">Faria Education</a></div>
+      </div>
+      <a href="../" data-lab>Lab</a>
+    </nav>
+    <a class="brand" href="#beranda" aria-label="Agung Fitrah Wibowo">
+      <span class="mark">A</span> Agung.
+    </a>
+    <nav class="nav-side right" aria-label="Menu kanan">
+      <div class="dd">
+        <button class="dd-btn" type="button" aria-haspopup="true">Tools <svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5"/></svg></button>
+        <div class="dd-menu"><a href="#tools">Figma</a><a href="#tools">React · Vue · Svelte</a><a href="#tools">Laravel · WordPress</a></div>
+      </div>
+      <a href="#kontak" data-t="navContact">Kontak</a>
+      <button class="btn btn-ghost btn-sm lang-btn" id="lang-btn" type="button">ID</button>
+      <span class="nav-cta"><a class="btn btn-soft btn-sm" href="mailto:agungf.wibowo@gmail.com" style="min-height:44px">Book a Demo</a></span>
+    </nav>
+  </div>
+</header>
+
+<div class="frame">
+<canvas id="gl-bg" aria-hidden="true"></canvas>
+
+<main id="beranda">
+
+  <!-- ============ HERO ============ -->
+  <section class="hero grid-bg">
+    <div class="hero-glow g1" data-plx="0.25"></div>
+    <div class="hero-glow g2" data-plx="-0.18"></div>
+    <div class="wrap">
+      <div class="rv in-view">
+        <span class="badge">Front-End Developer &amp; UI/UX Designer</span>
+      </div>
+      <h1 class="rv rv-d1">One Portfolio.<br /><span class="grey-line">Endless Possibility.</span></h1>
+      <p class="sub rv rv-d2" data-t="heroSub">Saya mengubah desain Figma menjadi kode yang bersih dan rapi. Setiap brief, aset, dan ide mengalir lewat satu proses yang sama: Design, Code, Hasil.</p>
+      <div class="cta-row rv rv-d3">
+        <a class="btn btn-lime" href="#karya" data-t="heroCta">Lihat Karya</a>
+        <a class="btn btn-ghost" href="#alur">Explore Process</a>
+      </div>
+      <p class="tagline rv rv-d3">“From design in Figma to clean, tidy code.”</p>
+
+      <!-- Workflow diagram: flowing light SVG -->
+      <div class="flow-wrap rv rv-d2" role="img" data-t-aria="flowAria" aria-label="Diagram alur kerja Agung: Figma Design, Brief, UI Kit, dan Assets masuk ke Agung, lalu keluar menjadi Clean Code, Responsive UI, SIMRS Feature, dan Live Website. Garis penghubungnya dialiri cahaya lime yang bergerak.">
+        <svg viewBox="0 0 1200 400" aria-hidden="true">
+          <defs>
+            <filter id="haloBlur" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="18"/></filter>
+            <path id="pL1" pathLength="1000" d="M 196 52 C 330 52, 400 168, 516 190" />
+            <path id="pL2" pathLength="1000" d="M 196 140 C 320 140, 410 182, 516 196" />
+            <path id="pL3" pathLength="1000" d="M 196 260 C 320 260, 410 218, 516 204" />
+            <path id="pL4" pathLength="1000" d="M 196 348 C 330 348, 400 232, 516 210" />
+            <path id="pR1" pathLength="1000" d="M 684 190 C 800 168, 870 52, 1004 52" />
+            <path id="pR2" pathLength="1000" d="M 684 196 C 790 182, 880 140, 1004 140" />
+            <path id="pR3" pathLength="1000" d="M 684 204 C 790 218, 880 260, 1004 260" />
+            <path id="pR4" pathLength="1000" d="M 684 210 C 800 232, 870 348, 1004 348" />
+          </defs>
+
+          <!-- base lines -->
+          <g>
+            <use href="#pL1" class="path-base"/><use href="#pL2" class="path-base"/>
+            <use href="#pL3" class="path-base"/><use href="#pL4" class="path-base"/>
+            <use href="#pR1" class="path-base"/><use href="#pR2" class="path-base"/>
+            <use href="#pR3" class="path-base"/><use href="#pR4" class="path-base"/>
+          </g>
+          <!-- star trails -->
+          <g>
+            <use href="#pL1" class="path-flow"/><use href="#pL2" class="path-flow slow"/>
+            <use href="#pL3" class="path-flow fast"/><use href="#pL4" class="path-flow"/>
+            <use href="#pR1" class="path-flow slow"/><use href="#pR2" class="path-flow"/>
+            <use href="#pR3" class="path-flow"/><use href="#pR4" class="path-flow fast"/>
+          </g>
+
+          <g class="nodes">
+            <rect class="node-box" x="16" y="28" width="180" height="48" rx="9"/>
+            <rect class="node-tile" x="26" y="37" width="30" height="30" rx="8"/>
+            <path class="node-ico fill" transform="translate(32 43) scale(0.75)" d="M15.852 8.981h-4.588V0h4.588c2.476 0 4.49 2.014 4.49 4.49s-2.014 4.491-4.49 4.491zM12.735 7.51h3.117c1.665 0 3.019-1.355 3.019-3.019s-1.355-3.019-3.019-3.019h-3.117V7.51zm0 1.471H8.148c-2.476 0-4.49-2.014-4.49-4.49S5.672 0 8.148 0h4.588v8.981zm-4.587-7.51c-1.665 0-3.019 1.355-3.019 3.019s1.354 3.02 3.019 3.02h3.117V1.471H8.148zm4.587 15.019H8.148c-2.476 0-4.49-2.014-4.49-4.49s2.014-4.49 4.49-4.49h4.588v8.98zM8.148 8.981c-1.665 0-3.019 1.355-3.019 3.019s1.355 3.019 3.019 3.019h3.117V8.981H8.148zM8.172 24c-2.489 0-4.515-2.014-4.515-4.49s2.014-4.49 4.49-4.49h4.588v4.441c0 2.503-2.047 4.539-4.563 4.539zm-.024-7.51a3.023 3.023 0 0 0-3.019 3.019c0 1.665 1.365 3.019 3.044 3.019 1.705 0 3.093-1.376 3.093-3.068v-2.97H8.148zm7.704 0h-.098c-2.476 0-4.49-2.014-4.49-4.49s2.014-4.49 4.49-4.49h.098c2.476 0 4.49 2.014 4.49 4.49s-2.014 4.49-4.49 4.49zm-.097-7.509c-1.665 0-3.019 1.355-3.019 3.019s1.355 3.019 3.019 3.019h.098c1.665 0 3.019-1.355 3.019-3.019s-1.355-3.019-3.019-3.019h-.098z"/>
+            <text class="node-title" x="66" y="57">Figma Design</text>
+            <rect class="node-box" x="16" y="116" width="180" height="48" rx="9"/>
+            <rect class="node-tile" x="26" y="125" width="30" height="30" rx="8"/>
+            <path class="node-ico" transform="translate(32 131) scale(0.75)" d="M7 3h7l5 5v13H7z M14 3v5h5 M10 13h6 M10 17h6"/>
+            <text class="node-title" x="66" y="145">Brief</text>
+            <rect class="node-box" x="16" y="236" width="180" height="48" rx="9"/>
+            <rect class="node-tile" x="26" y="245" width="30" height="30" rx="8"/>
+            <path class="node-ico" transform="translate(32 251) scale(0.75)" d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/>
+            <text class="node-title" x="66" y="265">UI Kit</text>
+            <rect class="node-box" x="16" y="324" width="180" height="48" rx="9"/>
+            <rect class="node-tile" x="26" y="333" width="30" height="30" rx="8"/>
+            <path class="node-ico" transform="translate(32 339) scale(0.75)" d="M4 5h16v14H4z M4 16l5-5 4 4 3-3 4 4 M17 9.5a1.5 1.5 0 1 1-3 0a1.5 1.5 0 1 1 3 0"/>
+            <text class="node-title" x="66" y="353">Assets</text>
+            <rect class="node-box" x="1004" y="28" width="180" height="48" rx="9"/>
+            <rect class="node-tile" x="1014" y="37" width="30" height="30" rx="8"/>
+            <path class="node-ico" transform="translate(1020 43) scale(0.75)" d="M9 7l-5 5 5 5 M15 7l5 5-5 5 M13 5l-2 14"/>
+            <text class="node-title" x="1054" y="57">Clean Code</text>
+            <rect class="node-box" x="1004" y="116" width="180" height="48" rx="9"/>
+            <rect class="node-tile" x="1014" y="125" width="30" height="30" rx="8"/>
+            <path class="node-ico" transform="translate(1020 131) scale(0.75)" d="M3 5h13v10H3z M7 19h5 M9.5 15v4 M18 9h3v10h-3z"/>
+            <text class="node-title" x="1054" y="145">Responsive UI</text>
+            <rect class="node-box" x="1004" y="236" width="180" height="48" rx="9"/>
+            <rect class="node-tile" x="1014" y="245" width="30" height="30" rx="8"/>
+            <path class="node-ico" transform="translate(1020 251) scale(0.75)" d="M5 5h14v14H5z M12 8.5v7 M8.5 12h7"/>
+            <text class="node-title" x="1054" y="265">SIMRS Feature</text>
+            <rect class="node-box" x="1004" y="324" width="180" height="48" rx="9"/>
+            <rect class="node-tile" x="1014" y="333" width="30" height="30" rx="8"/>
+            <path class="node-ico" transform="translate(1020 339) scale(0.75)" d="M21 12a9 9 0 1 1-18 0a9 9 0 1 1 18 0 M3 12h18 M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/>
+            <text class="node-title" x="1054" y="353">Live Website</text>
+          </g>
+
+          <!-- center node -->
+          <circle class="center-halo" cx="600" cy="200" r="86" filter="url(#haloBlur)">
+            <animate attributeName="r" values="78;92;78" dur="4s" repeatCount="indefinite"/>
+            <animate attributeName="opacity" values="0.7;1;0.7" dur="4s" repeatCount="indefinite"/>
+          </circle>
+          <rect class="center-box" x="524" y="156" width="152" height="88" rx="14"/>
+          <text class="center-name" x="600" y="205" text-anchor="middle">Agung.</text>
+          <text class="center-role" x="600" y="224" text-anchor="middle">FRONT-END DEV</text>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 2 ABOUT ============ -->
+  <section class="about" id="tentang">
+    <div class="wrap">
+      <div class="sec-tag rv"><span class="num">2</span> About Agung.</div>
+      <div class="about-head">
+        <h2 class="rv">Less Complexity.<br /><span class="grey-line">More Possibility.</span></h2>
+        <p class="lead rv rv-d1" data-t="aboutLead">Saya Agung Fitrah Wibowo, Front-End Developer &amp; UI/UX Designer dari Deli Serdang, Sumatera Utara. Sejak 2021 saya bekerja sebagai programmer di unit SIMRS RSUP H. Adam Malik Medan, dan berkarya sejak 2019.</p>
+      </div>
+
+      <div class="about-grid rv">
+        <div>
+          <div class="tabs" role="tablist" aria-label="Proses kerja Agung">
+            <button class="tab" role="tab" aria-selected="true" data-tab="0" id="tab-0">01 / Design</button>
+            <button class="tab" role="tab" aria-selected="false" data-tab="1" id="tab-1">02 / Code</button>
+            <button class="tab" role="tab" aria-selected="false" data-tab="2" id="tab-2" data-t="tab3">03 / Hasil</button>
+          </div>
+          <div class="tab-body" role="tabpanel" aria-labelledby="tab-0">
+            <div class="tab-kicker" id="tabKicker">Design Workflow · Figma</div>
+            <h3 id="tabTitle">Mulai dari desain yang jelas.</h3>
+            <p id="tabText">Semua berawal di Figma: layout, komponen, dan alur pengguna disusun dulu sampai rapi, supaya tahap coding tidak menebak-nebak. Desain yang jelas membuat hasil akhir konsisten.</p>
+            <a class="btn btn-lime btn-sm" href="#alur" style="min-height:44px" data-t="tabBtn">Lihat Alurnya</a>
+          </div>
+        </div>
+        <div class="about-panel" aria-hidden="true">
+          <canvas class="gl-panel-canvas" id="gl-panel"></canvas>
+          <div class="panel-card">
+            <div class="pc-label" id="panelLabel">Describe your workflow...</div>
+            <div class="pc-text" id="panelText">Ubah halaman ini dari desain Figma menjadi kode yang bersih, lalu tampilkan dengan rapi di semua ukuran layar.</div>
+            <div class="pc-row"><span class="pc-plus">+</span><span class="pc-send">➤</span></div>
+          </div>
+          <div class="panel-chips" id="panelChips">
+            <span>Figma</span><span>Auto Layout</span><span>Design System</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 3 KEY BENEFITS ============ -->
+  <section class="benefits">
+    <div class="wrap">
+      <div class="sec-tag center rv"><span class="num">3</span> Key Benefits</div>
+      <h2 class="rv">The Advantage of <span class="grey-line">Working Smarter.</span></h2>
+      <p class="lead rv rv-d1" data-t="benLead">Proses yang runtut dari desain sampai rilis membuat pekerjaan lebih cepat selesai, lebih mudah dirawat, dan siap berkembang.</p>
+      <div class="ben-grid">
+        <div class="ben rv">
+          <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4.5 13.5H11L9.5 22 19 9.5h-6.5L13 2z"/></svg></div>
+          <h3>Move Faster</h3>
+          <p data-t="ben1">Komponen Figma yang rapi diterjemahkan langsung menjadi komponen kode yang bisa dipakai ulang, jadi halaman baru tidak dibangun dari nol.</p>
+        </div>
+        <div class="ben rv rv-d1">
+          <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></svg></div>
+          <h3>Work Smarter</h3>
+          <p data-t="ben2">Keputusan desain diambil di depan, saat masih murah untuk diubah. Hasilnya: revisi lebih sedikit dan kode yang lebih mudah dibaca tim.</p>
+        </div>
+        <div class="ben rv rv-d2">
+          <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg></div>
+          <h3>Scale Effortlessly</h3>
+          <p data-t="ben3">Struktur kode yang konsisten membuat fitur berikutnya tinggal menyambung pola yang sudah ada, seperti fitur-fitur SIMRS yang terus bertambah.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 4 HOW IT WORKS ============ -->
+  <section class="how" id="alur">
+    <div class="wrap">
+      <div class="sec-tag rv"><span class="num">4</span> How it Works</div>
+      <div class="how-grid">
+        <div class="how-left">
+          <div class="sticky">
+            <h2 class="rv">From Idea to<br /><span class="grey-line">Finished Product</span></h2>
+            <p class="rv rv-d1" data-t="howLead">Empat langkah sederhana yang saya pakai di setiap project, dari brief pertama sampai website live dan bisa dipakai.</p>
+          </div>
+        </div>
+        <div class="steps rv">
+          <svg class="tl" viewBox="0 0 20 600" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M10 0 V600" class="path-base"/>
+            <path d="M10 0 V600" class="path-flow slow" pathLength="1000"/>
+          </svg>
+          <div class="step active">
+            <span class="sdot"></span>
+            <div class="s-num">01 / The Idea</div>
+            <h3>Design</h3>
+            <p data-t="step1">Ceritakan kebutuhanmu dengan bahasa sehari-hari. Saya susun menjadi desain Figma yang jelas: halaman, komponen, dan alurnya.</p>
+          </div>
+          <div class="step" data-d="1">
+            <span class="sdot"></span>
+            <div class="s-num">02 / The Build</div>
+            <h3>Code</h3>
+            <p data-t="step2">Desain diterjemahkan menjadi HTML, CSS, dan JavaScript yang bersih, atau framework seperti React, Vue, dan Svelte sesuai kebutuhan.</p>
+          </div>
+          <div class="step" data-d="2">
+            <span class="sdot"></span>
+            <div class="s-num">03 / The Polish</div>
+            <h3>Refine</h3>
+            <p data-t="step3">Detail diperiksa lagi: responsif di semua layar, animasi yang halus, dan tampilan yang tetap setia pada desain awal.</p>
+          </div>
+          <div class="step" data-d="3">
+            <span class="sdot"></span>
+            <div class="s-num">04 / The Result</div>
+            <h3 data-t="step4h">Hasil</h3>
+            <p data-t="step4">Website atau fitur dirilis dan siap dipakai, dengan struktur yang memudahkan pengembangan berikutnya.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 5 WORKFLOW BUILDER ============ -->
+  <section class="builder" id="builder">
+    <div class="wrap">
+      <div class="sec-tag rv"><span class="num">5</span> Workflow Builder</div>
+      <div class="builder-head">
+        <h2 class="rv">Intelligent Workflows,<br /><span class="grey-line">Made Simple.</span></h2>
+        <p class="lead rv rv-d1" data-t="wfLead">Satu alur yang sama untuk setiap project: brief masuk, desain diubah menjadi kode, lalu diarahkan ke stack yang paling pas.</p>
+      </div>
+
+      <div class="wf rv">
+        <div class="wf-fit" id="wfFit">
+          <div class="wf-stage" id="wfStage">
+            <svg class="wf-lines" viewBox="0 0 1060 480" aria-hidden="true">
+              <path class="path-base" d="M220 157 C 250 157, 250 110, 280 110"/>
+              <path class="path-base" d="M520 110 C 560 110, 560 215, 600 215"/>
+              <path class="path-base" d="M400 235 L 400 300"/>
+              <path class="path-base" d="M510 380 C 555 380, 555 270, 600 270"/>
+              <path class="path-base" d="M790 252 C 815 252, 815 88, 840 88"/>
+              <path class="path-base" d="M790 252 L 840 253"/>
+              <path class="path-base" d="M790 252 C 815 252, 815 418, 840 418"/>
+              <path class="path-flow" pathLength="1000" d="M220 157 C 250 157, 250 110, 280 110"/>
+              <path class="path-flow slow" pathLength="1000" d="M520 110 C 560 110, 560 215, 600 215"/>
+              <path class="path-flow fast" pathLength="1000" d="M400 235 L 400 300"/>
+              <path class="path-flow" pathLength="1000" d="M510 380 C 555 380, 555 270, 600 270"/>
+              <path class="path-flow slow" pathLength="1000" d="M790 252 C 815 252, 815 88, 840 88"/>
+              <path class="path-flow fast" pathLength="1000" d="M790 252 L 840 253"/>
+              <path class="path-flow" pathLength="1000" d="M790 252 C 815 252, 815 418, 840 418"/>
+            </svg>
+
+            <div class="wf-card c-trig">
+              <div class="wc-head"><span class="wc-name"><span class="cdot" style="background:#C6F16D"></span> Trigger</span><span class="wc-dots">•••</span></div>
+              <div class="wc-inner"><b>New Project Brief</b><br /><span data-t="wfTrig">Permintaan halaman atau fitur baru diterima, lengkap dengan referensi desainnya.</span></div>
+              <div class="wf-tags"><span>Brief</span><span data-t="wfRef">Referensi</span></div>
+            </div>
+
+            <div class="wf-card hot c-dtc">
+              <div class="wc-head"><span class="wc-name"><span class="cdot" style="background:#BFF747"></span> Design to Code</span><span class="run-pill">Run →</span></div>
+              <div class="wc-inner" data-t="wfDtc">Baca desain Figma, petakan komponennya, lalu tulis kodenya dengan struktur yang rapi dan konsisten.</div>
+              <div class="wf-tags"><span>Figma</span><span>HTML</span><span>CSS</span><span>JS</span></div>
+            </div>
+
+            <div class="wf-card c-ref">
+              <div class="wc-head"><span class="wc-name"><span class="cdot" style="background:#8fd0ff"></span> Refine</span><span class="wc-dots">•••</span></div>
+              <div class="wc-inner"><b data-t="wfRefineB">Cek responsif</b><span data-t="wfRefine"> di semua layar, haluskan animasi, samakan dengan desain.</span></div>
+            </div>
+
+            <div class="wf-card c-rout">
+              <div class="wc-head"><span class="wc-name"><span class="cdot" style="background:#e2703a"></span> Router</span><span class="wc-dots">•••</span></div>
+              <div class="wc-inner"><b data-t="wfRoutB">Pilih stack</b><span data-t="wfRout"> berdasarkan kebutuhan project dan tim yang akan merawatnya.</span></div>
+              <div class="wf-tags"><span>React</span><span>Vue</span><span>Svelte</span><span>Laravel</span></div>
+            </div>
+
+            <div class="wf-out o1">
+              <span class="o-ico" style="background:rgba(97,218,251,.15);color:#61dafb">Re</span>
+              <span><span class="o-name">React App</span><br /><span class="o-sub" data-t="o1">Web app interaktif</span></span>
+              <span class="o-dots">•••</span>
+            </div>
+            <div class="wf-out o2">
+              <span class="o-ico" style="background:rgba(66,184,131,.15);color:#42b883">Vu</span>
+              <span><span class="o-name">Vue / Svelte Site</span><br /><span class="o-sub" data-t="o2">Ringan dan cepat</span></span>
+              <span class="o-dots">•••</span>
+            </div>
+            <div class="wf-out o3">
+              <span class="o-ico" style="background:rgba(255,45,32,.13);color:#ff6b5e">La</span>
+              <span><span class="o-name">Laravel / WordPress</span><br /><span class="o-sub" data-t="o3">Website dengan CMS</span></span>
+              <span class="o-dots">•••</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 6 TOOLS ============ -->
+  <section class="tools" id="tools">
+    <div class="wrap">
+      <div class="sec-tag rv"><span class="num">6</span> Tools &amp; Stack</div>
+      <div class="tools-split">
+        <div class="tools-note rv">
+          <p data-t="toolsNote">Tools yang saya pakai setiap hari, dari desain sampai deploy.</p>
+          <a class="btn btn-lime btn-sm" href="https://agungfwibowo.github.io/portfolio/" target="_blank" rel="noopener" style="min-height:44px">View Portfolio</a>
+        </div>
+        <div class="tools-grid rv">
+        <div class="tool"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M15.852 8.981h-4.588V0h4.588c2.476 0 4.49 2.014 4.49 4.49s-2.014 4.491-4.49 4.491zM12.735 7.51h3.117c1.665 0 3.019-1.355 3.019-3.019s-1.355-3.019-3.019-3.019h-3.117V7.51zm0 1.471H8.148c-2.476 0-4.49-2.014-4.49-4.49S5.672 0 8.148 0h4.588v8.981zm-4.587-7.51c-1.665 0-3.019 1.355-3.019 3.019s1.354 3.02 3.019 3.02h3.117V1.471H8.148zm4.587 15.019H8.148c-2.476 0-4.49-2.014-4.49-4.49s2.014-4.49 4.49-4.49h4.588v8.98zM8.148 8.981c-1.665 0-3.019 1.355-3.019 3.019s1.355 3.019 3.019 3.019h3.117V8.981H8.148zM8.172 24c-2.489 0-4.515-2.014-4.515-4.49s2.014-4.49 4.49-4.49h4.588v4.441c0 2.503-2.047 4.539-4.563 4.539zm-.024-7.51a3.023 3.023 0 0 0-3.019 3.019c0 1.665 1.365 3.019 3.044 3.019 1.705 0 3.093-1.376 3.093-3.068v-2.97H8.148zm7.704 0h-.098c-2.476 0-4.49-2.014-4.49-4.49s2.014-4.49 4.49-4.49h.098c2.476 0 4.49 2.014 4.49 4.49s-2.014 4.49-4.49 4.49zm-.097-7.509c-1.665 0-3.019 1.355-3.019 3.019s1.355 3.019 3.019 3.019h.098c1.665 0 3.019-1.355 3.019-3.019s-1.355-3.019-3.019-3.019h-.098z"/></svg><span class="t-mark">Figma</span></div>
+        <div class="tool"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M14.23 12.004a2.236 2.236 0 0 1-2.235 2.236 2.236 2.236 0 0 1-2.236-2.236 2.236 2.236 0 0 1 2.235-2.236 2.236 2.236 0 0 1 2.236 2.236zm2.648-10.69c-1.346 0-3.107.96-4.888 2.622-1.78-1.653-3.542-2.602-4.887-2.602-.41 0-.783.093-1.106.278-1.375.793-1.683 3.264-.973 6.365C1.98 8.917 0 10.42 0 12.004c0 1.59 1.99 3.097 5.043 4.03-.704 3.113-.39 5.588.988 6.38.32.187.69.275 1.102.275 1.345 0 3.107-.96 4.888-2.624 1.78 1.654 3.542 2.603 4.887 2.603.41 0 .783-.09 1.106-.275 1.374-.792 1.683-3.263.973-6.365C22.02 15.096 24 13.59 24 12.004c0-1.59-1.99-3.097-5.043-4.032.704-3.11.39-5.587-.988-6.38-.318-.184-.688-.277-1.092-.278zm-.005 1.09v.006c.225 0 .406.044.558.127.666.382.955 1.835.73 3.704-.054.46-.142.945-.25 1.44-.96-.236-2.006-.417-3.107-.534-.66-.905-1.345-1.727-2.035-2.447 1.592-1.48 3.087-2.292 4.105-2.295zm-9.77.02c1.012 0 2.514.808 4.11 2.28-.686.72-1.37 1.537-2.02 2.442-1.107.117-2.154.298-3.113.538-.112-.49-.195-.964-.254-1.42-.23-1.868.054-3.32.714-3.707.19-.09.4-.127.563-.132zm4.882 3.05c.455.468.91.992 1.36 1.564-.44-.02-.89-.034-1.345-.034-.46 0-.915.01-1.36.034.44-.572.895-1.096 1.345-1.565zM12 8.1c.74 0 1.477.034 2.202.093.406.582.802 1.203 1.183 1.86.372.64.71 1.29 1.018 1.946-.308.655-.646 1.31-1.013 1.95-.38.66-.773 1.288-1.18 1.87-.728.063-1.466.098-2.21.098-.74 0-1.477-.035-2.202-.093-.406-.582-.802-1.204-1.183-1.86-.372-.64-.71-1.29-1.018-1.946.303-.657.646-1.313 1.013-1.954.38-.66.773-1.286 1.18-1.868.728-.064 1.466-.098 2.21-.098zm-3.635.254c-.24.377-.48.763-.704 1.16-.225.39-.435.782-.635 1.174-.265-.656-.49-1.31-.676-1.947.64-.15 1.315-.283 2.015-.386zm7.26 0c.695.103 1.365.23 2.006.387-.18.632-.405 1.282-.66 1.933-.2-.39-.41-.783-.64-1.174-.225-.392-.465-.774-.705-1.146zm3.063.675c.484.15.944.317 1.375.498 1.732.74 2.852 1.708 2.852 2.476-.005.768-1.125 1.74-2.857 2.475-.42.18-.88.342-1.355.493-.28-.958-.646-1.956-1.1-2.98.45-1.017.81-2.01 1.085-2.964zm-13.395.004c.278.96.645 1.957 1.1 2.98-.45 1.017-.812 2.01-1.086 2.964-.484-.15-.944-.318-1.37-.5-1.732-.737-2.852-1.706-2.852-2.474 0-.768 1.12-1.742 2.852-2.476.42-.18.88-.342 1.356-.494zm11.678 4.28c.265.657.49 1.312.676 1.948-.64.157-1.316.29-2.016.39.24-.375.48-.762.705-1.158.225-.39.435-.788.636-1.18zm-9.945.02c.2.392.41.783.64 1.175.23.39.465.772.705 1.143-.695-.102-1.365-.23-2.006-.386.18-.63.406-1.282.66-1.933zM17.92 16.32c.112.493.2.968.254 1.423.23 1.868-.054 3.32-.714 3.708-.147.09-.338.128-.563.128-1.012 0-2.514-.807-4.11-2.28.686-.72 1.37-1.536 2.02-2.44 1.107-.118 2.154-.3 3.113-.54zm-11.83.01c.96.234 2.006.415 3.107.532.66.905 1.345 1.727 2.035 2.446-1.595 1.483-3.092 2.295-4.11 2.295-.22-.005-.406-.05-.553-.132-.666-.38-.955-1.834-.73-3.703.054-.46.142-.944.25-1.438zm4.56.64c.44.02.89.034 1.345.034.46 0 .915-.01 1.36-.034-.44.572-.895 1.095-1.345 1.565-.455-.47-.91-.993-1.36-1.565z"/></svg><span class="t-mark">React</span></div>
+        <div class="tool"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M24,1.61H14.06L12,5.16,9.94,1.61H0L12,22.39ZM12,14.08,5.16,2.23H9.59L12,6.41l2.41-4.18h4.43Z"/></svg><span class="t-mark">Vue.js</span></div>
+        <div class="tool"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10.354 21.125a4.44 4.44 0 0 1-4.765-1.767 4.109 4.109 0 0 1-.703-3.107 3.898 3.898 0 0 1 .134-.522l.105-.321.287.21a7.21 7.21 0 0 0 2.186 1.092l.208.063-.02.208a1.253 1.253 0 0 0 .226.83 1.337 1.337 0 0 0 1.435.533 1.231 1.231 0 0 0 .343-.15l5.59-3.562a1.164 1.164 0 0 0 .524-.778 1.242 1.242 0 0 0-.211-.937 1.338 1.338 0 0 0-1.435-.533 1.23 1.23 0 0 0-.343.15l-2.133 1.36a4.078 4.078 0 0 1-1.135.499 4.44 4.44 0 0 1-4.765-1.766 4.108 4.108 0 0 1-.702-3.108 3.855 3.855 0 0 1 1.742-2.582l5.589-3.563a4.072 4.072 0 0 1 1.135-.499 4.44 4.44 0 0 1 4.765 1.767 4.109 4.109 0 0 1 .703 3.107 3.943 3.943 0 0 1-.134.522l-.105.321-.286-.21a7.204 7.204 0 0 0-2.187-1.093l-.208-.063.02-.207a1.255 1.255 0 0 0-.226-.831 1.337 1.337 0 0 0-1.435-.532 1.231 1.231 0 0 0-.343.15L8.62 9.368a1.162 1.162 0 0 0-.524.778 1.24 1.24 0 0 0 .211.937 1.338 1.338 0 0 0 1.435.533 1.235 1.235 0 0 0 .344-.151l2.132-1.36a4.067 4.067 0 0 1 1.135-.498 4.44 4.44 0 0 1 4.765 1.766 4.108 4.108 0 0 1 .702 3.108 3.857 3.857 0 0 1-1.742 2.583l-5.589 3.562a4.072 4.072 0 0 1-1.135.499m10.358-17.95C18.484-.015 14.082-.96 10.9 1.068L5.31 4.63a6.412 6.412 0 0 0-2.896 4.295 6.753 6.753 0 0 0 .666 4.336 6.43 6.43 0 0 0-.96 2.396 6.833 6.833 0 0 0 1.168 5.167c2.229 3.19 6.63 4.135 9.812 2.108l5.59-3.562a6.41 6.41 0 0 0 2.896-4.295 6.756 6.756 0 0 0-.665-4.336 6.429 6.429 0 0 0 .958-2.396 6.831 6.831 0 0 0-1.167-5.168Z"/></svg><span class="t-mark">Svelte</span></div>
+        <div class="tool"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.001,4.8c-3.2,0-5.2,1.6-6,4.8c1.2-1.6,2.6-2.2,4.2-1.8c0.913,0.228,1.565,0.89,2.288,1.624 C13.666,10.618,15.027,12,18.001,12c3.2,0,5.2-1.6,6-4.8c-1.2,1.6-2.6,2.2-4.2,1.8c-0.913-0.228-1.565-0.89-2.288-1.624 C16.337,6.182,14.976,4.8,12.001,4.8z M6.001,12c-3.2,0-5.2,1.6-6,4.8c1.2-1.6,2.6-2.2,4.2-1.8c0.913,0.228,1.565,0.89,2.288,1.624 c1.177,1.194,2.538,2.576,5.512,2.576c3.2,0,5.2-1.6,6-4.8c-1.2,1.6-2.6,2.2-4.2,1.8c-0.913-0.228-1.565-0.89-2.288-1.624 C10.337,13.382,8.976,12,6.001,12z"/></svg><span class="t-mark">Tailwind</span></div>
+        <div class="tool"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M23.642 5.43a.364.364 0 01.014.1v5.149c0 .135-.073.26-.189.326l-4.323 2.49v4.934a.378.378 0 01-.188.326L9.93 23.949a.316.316 0 01-.066.027c-.008.002-.016.008-.024.01a.348.348 0 01-.192 0c-.011-.002-.02-.008-.03-.012-.02-.008-.042-.014-.062-.025L.533 18.755a.376.376 0 01-.189-.326V2.974c0-.033.005-.066.014-.098.003-.012.01-.02.014-.032a.369.369 0 01.023-.058c.004-.013.015-.022.023-.033l.033-.045c.012-.01.025-.018.037-.027.014-.012.027-.024.041-.034H.53L5.043.05a.375.375 0 01.375 0L9.93 2.647h.002c.015.01.027.021.04.033l.038.027c.013.014.02.03.033.045.008.011.02.021.025.033.01.02.017.038.024.058.003.011.01.021.013.032.01.031.014.064.014.098v9.652l3.76-2.164V5.527c0-.033.004-.066.013-.098.003-.01.01-.02.013-.032a.487.487 0 01.024-.059c.007-.012.018-.02.025-.033.012-.015.021-.03.033-.043.012-.012.025-.02.037-.028.014-.01.026-.023.041-.032h.001l4.513-2.598a.375.375 0 01.375 0l4.513 2.598c.016.01.027.021.042.031.012.01.025.018.036.028.013.014.022.03.034.044.008.012.019.021.024.033.011.02.018.04.024.06.006.01.012.021.015.032zm-.74 5.032V6.179l-1.578.908-2.182 1.256v4.283zm-4.51 7.75v-4.287l-2.147 1.225-6.126 3.498v4.325zM1.093 3.624v14.588l8.273 4.761v-4.325l-4.322-2.445-.002-.003H5.04c-.014-.01-.025-.021-.04-.031-.011-.01-.024-.018-.035-.027l-.001-.002c-.013-.012-.021-.025-.031-.04-.01-.011-.021-.022-.028-.036h-.002c-.008-.014-.013-.031-.02-.047-.006-.016-.014-.027-.018-.043a.49.49 0 01-.008-.057c-.002-.014-.006-.027-.006-.041V5.789l-2.18-1.257zM5.23.81L1.47 2.974l3.76 2.164 3.758-2.164zm1.956 13.505l2.182-1.256V3.624l-1.58.91-2.182 1.255v9.435zm11.581-10.95l-3.76 2.163 3.76 2.163 3.759-2.164zm-.376 4.978L16.21 7.087 14.63 6.18v4.283l2.182 1.256 1.58.908zm-8.65 9.654l5.514-3.148 2.756-1.572-3.757-2.163-4.323 2.489-3.941 2.27z"/></svg><span class="t-mark">Laravel</span></div>
+        <div class="tool"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.469 6.825c.84 1.537 1.318 3.3 1.318 5.175 0 3.979-2.156 7.456-5.363 9.325l3.295-9.527c.615-1.54.82-2.771.82-3.864 0-.405-.026-.78-.07-1.11m-7.981.105c.647-.03 1.232-.105 1.232-.105.582-.075.514-.93-.067-.899 0 0-1.755.135-2.88.135-1.064 0-2.85-.15-2.85-.15-.585-.03-.661.855-.075.885 0 0 .54.061 1.125.09l1.68 4.605-2.37 7.08L5.354 6.9c.649-.03 1.234-.1 1.234-.1.585-.075.516-.93-.065-.896 0 0-1.746.138-2.874.138-.2 0-.438-.008-.69-.015C4.911 3.15 8.235 1.215 12 1.215c2.809 0 5.365 1.072 7.286 2.833-.046-.003-.091-.009-.141-.009-1.06 0-1.812.923-1.812 1.914 0 .89.513 1.643 1.06 2.531.411.72.89 1.643.89 2.977 0 .915-.354 1.994-.821 3.479l-1.075 3.585-3.9-11.61.001.014zM12 22.784c-1.059 0-2.081-.153-3.048-.437l3.237-9.406 3.315 9.087c.024.053.05.101.078.149-1.12.393-2.325.609-3.582.609M1.211 12c0-1.564.336-3.05.935-4.39L7.29 21.709C3.694 19.96 1.212 16.271 1.211 12M12 0C5.385 0 0 5.385 0 12s5.385 12 12 12 12-5.385 12-12S18.615 0 12 0"/></svg><span class="t-mark">WordPress</span></div>
+        <div class="tool"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M23.546 10.93L13.067.452c-.604-.603-1.582-.603-2.188 0L8.708 2.627l2.76 2.76c.645-.215 1.379-.07 1.889.441.516.515.658 1.258.438 1.9l2.658 2.66c.645-.223 1.387-.078 1.9.435.721.72.721 1.884 0 2.604-.719.719-1.881.719-2.6 0-.539-.541-.674-1.337-.404-1.996L12.86 8.955v6.525c.176.086.342.203.488.348.713.721.713 1.883 0 2.6-.719.721-1.889.721-2.609 0-.719-.719-.719-1.879 0-2.598.182-.18.387-.316.605-.406V8.835c-.217-.091-.424-.222-.6-.401-.545-.545-.676-1.342-.396-2.009L7.636 3.7.45 10.881c-.6.605-.6 1.584 0 2.189l10.48 10.477c.604.604 1.582.604 2.186 0l10.43-10.43c.605-.603.605-1.582 0-2.187"/></svg><span class="t-mark">Git</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 7 KARYA PILIHAN ============ -->
+  <section class="works" id="karya">
+    <div class="wrap">
+      <div class="sec-tag rv"><span class="num">7</span> <span data-t="worksTag">Karya Pilihan</span></div>
+      <div class="about-head" style="margin-top:44px">
+        <h2 class="rv">Selected Work,<br /><span class="grey-line">Real Projects.</span></h2>
+        <p class="lead rv rv-d1" data-t="worksLead">Dua pekerjaan utama yang saya tampilkan di portfolio: satu di rumah sakit tempat saya bekerja, satu untuk grup pendidikan.</p>
+      </div>
+      <div class="works-grid">
+        <article class="work rv">
+          <div class="w-tag" data-t="work1Tag">Sejak Mei 2021 · Pekerjaan Utama</div>
+          <h3>SIMRS — RSUP H. Adam Malik Medan</h3>
+          <p data-job="0">Programmer/Developer di unit SIMRS (Sistem Informasi Manajemen Rumah Sakit). Membangun dan merawat fitur-fitur sistem informasi yang dipakai operasional rumah sakit setiap hari.</p>
+          <div class="w-meta"><span>Front-End</span><span>PHP · Yii2</span><span data-t="hospSys">Sistem Rumah Sakit</span></div>
+        </article>
+        <article class="work rv rv-d1">
+          <div class="w-tag">Featured Work · Portfolio</div>
+          <h3>Faria Education Group</h3>
+          <p data-job="1">Pekerjaan untuk platform pendidikan Faria, mencakup produk-produk yang dipakai sekolah: ManageBac, SchoolsBuddy, dan OpenApply.</p>
+          <div class="w-meta"><span>ManageBac</span><span>SchoolsBuddy</span><span>OpenApply</span></div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 8 CTA ============ -->
+  <section class="cta" id="kontak">
+    <canvas class="gl-cta" id="gl-cta" aria-hidden="true"></canvas>
+    <div class="cta-lines" aria-hidden="true">
+      <svg viewBox="0 0 1200 460" preserveAspectRatio="none">
+        <defs>
+          <linearGradient id="ctaFadeG" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="1200" y2="0">
+            <stop offset="0" stop-color="#fff"/><stop offset="0.12" stop-color="#fff"/>
+            <stop offset="0.275" stop-color="#000"/><stop offset="0.75" stop-color="#000"/>
+            <stop offset="0.88" stop-color="#fff"/><stop offset="1" stop-color="#fff"/>
+          </linearGradient>
+          <mask id="ctaFade" maskUnits="userSpaceOnUse" x="0" y="-20" width="1200" height="500">
+            <rect x="0" y="-20" width="1200" height="500" fill="url(#ctaFadeG)"/>
+          </mask>
+        </defs>
+        <g mask="url(#ctaFade)">
+        <path class="path-base" d="M 90 -10 L 90 120 Q 90 170 140 170 L 330 170"/>
+        <path class="path-flow" pathLength="1000" d="M 90 -10 L 90 120 Q 90 170 140 170 L 330 170"/>
+        <path class="path-base" d="M 1110 -10 L 1110 200 Q 1110 250 1060 250 L 900 250"/>
+        <path class="path-flow slow" pathLength="1000" d="M 1110 -10 L 1110 200 Q 1110 250 1060 250 L 900 250"/>
+        <path class="path-base" d="M 60 470 L 60 330 Q 60 280 110 280 L 300 280"/>
+        <path class="path-flow fast" pathLength="1000" d="M 60 470 L 60 330 Q 60 280 110 280 L 300 280"/>
+        </g>
+      </svg>
+    </div>
+    <div class="wrap">
+      <div class="cta-inner">
+        <span class="badge rv">Get Started with Agung.</span>
+        <h2 class="rv rv-d1">Ready to Work <span class="grey-line">Smarter?</span></h2>
+        <p class="rv rv-d2" data-t="ctaP">Punya desain yang ingin diwujudkan, atau project yang butuh front-end rapi? Ceritakan idemu, saya bantu ubah jadi hasil yang bisa dipakai.</p>
+        <div class="cta-row rv rv-d3">
+          <a class="btn btn-lime" href="mailto:agungf.wibowo@gmail.com">Start Building</a>
+          <a class="btn btn-ghost" href="https://agungfwibowo.github.io/portfolio/" target="_blank" rel="noopener">Explore Portfolio</a>
+        </div>
+        <p class="cta-mail rv rv-d3"><span data-t="ctaMail">Email langsung:</span> <a href="mailto:agungf.wibowo@gmail.com">agungf.wibowo@gmail.com</a></p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- ============ FOOTER ============ -->
+<footer>
+  <div class="wrap">
+    <div class="foot-grid">
+      <div class="foot-brand">
+        <a class="brand" href="#beranda"><span class="mark">A</span> Agung.</a>
+        <p>Front-End Developer &amp; UI/UX Designer. From design in Figma to clean, tidy code.</p>
+      </div>
+      <div class="foot-col">
+        <h4>Portfolio</h4>
+        <a href="#tentang" data-t="fProcess">Proses</a>
+        <a href="#alur" data-t="ddSteps">Alur Kerja</a>
+        <a href="#karya" data-t="fSel">Karya Pilihan</a>
+        <a href="#tools">Tools</a>
+        <a href="../" data-lab>Lab</a>
+        <a href="../../" data-main data-t="fMain">Situs utama</a>
+      </div>
+      <div class="foot-col">
+        <h4 data-t="fSkills">Keahlian</h4>
+        <a href="#tools">UI/UX Design</a>
+        <a href="#tools">Front-End Development</a>
+        <a href="#tools">React · Vue · Svelte</a>
+        <a href="#tools">Laravel · WordPress</a>
+      </div>
+      <div class="foot-col">
+        <h4 data-t="navContact">Kontak</h4>
+        <a href="mailto:agungf.wibowo@gmail.com">agungf.wibowo@gmail.com</a>
+        <a href="https://agungfwibowo.github.io/portfolio/" target="_blank" rel="noopener">Portfolio Website</a>
+        <a href="#kontak">Deli Serdang, Indonesia</a>
+      </div>
+    </div>
+    <div class="giant" aria-hidden="true" data-plx="0.05">AGUNG</div>
+    <div class="foot-bar">
+      <span>© 2026 Agung Fitrah Wibowo. All rights reserved.</span>
+      <span class="foot-links"><a href="#">Privacy Policy</a><a href="#">Terms of Services</a></span>
+    </div>
+  </div>
+</footer>
+</div>
+
+<script src="../../js/data.js"></script>
+<script>
+(function(){
+  "use strict";
+  var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /* ---------- bahasa: sama seperti situs utama dan lab lain ('afw-lang', ?lang=id) ---------- */
+  var T = {
+    "id": {
+      "fProcess": "Proses",
+      "ddHow": "Proses Kerja",
+      "ddSteps": "Alur Kerja",
+      "navContact": "Kontak",
+      "heroSub": "Saya mengubah desain Figma menjadi kode yang bersih dan rapi. Setiap brief, aset, dan ide mengalir lewat satu proses yang sama: Design, Code, Hasil.",
+      "heroCta": "Lihat Karya",
+      "aboutLead": "Saya Agung Fitrah Wibowo, Front-End Developer &amp; UI/UX Designer dari Deli Serdang, Sumatera Utara. Sejak 2021 saya bekerja sebagai programmer di unit SIMRS RSUP H. Adam Malik Medan, dan berkarya sejak 2019.",
+      "tab3": "03 / Hasil",
+      "tabBtn": "Lihat Alurnya",
+      "benLead": "Proses yang runtut dari desain sampai rilis membuat pekerjaan lebih cepat selesai, lebih mudah dirawat, dan siap berkembang.",
+      "ben1": "Komponen Figma yang rapi diterjemahkan langsung menjadi komponen kode yang bisa dipakai ulang, jadi halaman baru tidak dibangun dari nol.",
+      "ben2": "Keputusan desain diambil di depan, saat masih murah untuk diubah. Hasilnya: revisi lebih sedikit dan kode yang lebih mudah dibaca tim.",
+      "ben3": "Struktur kode yang konsisten membuat fitur berikutnya tinggal menyambung pola yang sudah ada, seperti fitur-fitur SIMRS yang terus bertambah.",
+      "howLead": "Empat langkah sederhana yang saya pakai di setiap project, dari brief pertama sampai website live dan bisa dipakai.",
+      "step1": "Ceritakan kebutuhanmu dengan bahasa sehari-hari. Saya susun menjadi desain Figma yang jelas: halaman, komponen, dan alurnya.",
+      "step2": "Desain diterjemahkan menjadi HTML, CSS, dan JavaScript yang bersih, atau framework seperti React, Vue, dan Svelte sesuai kebutuhan.",
+      "step3": "Detail diperiksa lagi: responsif di semua layar, animasi yang halus, dan tampilan yang tetap setia pada desain awal.",
+      "step4h": "Hasil",
+      "step4": "Website atau fitur dirilis dan siap dipakai, dengan struktur yang memudahkan pengembangan berikutnya.",
+      "wfLead": "Satu alur yang sama untuk setiap project: brief masuk, desain diubah menjadi kode, lalu diarahkan ke stack yang paling pas.",
+      "wfRef": "Referensi",
+      "wfDtc": "Baca desain Figma, petakan komponennya, lalu tulis kodenya dengan struktur yang rapi dan konsisten.",
+      "wfRefineB": "Cek responsif",
+      "wfRoutB": "Pilih stack",
+      "o1": "Web app interaktif",
+      "o2": "Ringan dan cepat",
+      "o3": "Website dengan CMS",
+      "toolsNote": "Tools yang saya pakai setiap hari, dari desain sampai deploy.",
+      "worksTag": "Karya Pilihan",
+      "worksLead": "Dua pekerjaan utama yang saya tampilkan di portfolio: satu di rumah sakit tempat saya bekerja, satu untuk grup pendidikan.",
+      "ctaP": "Punya desain yang ingin diwujudkan, atau project yang butuh front-end rapi? Ceritakan idemu, saya bantu ubah jadi hasil yang bisa dipakai.",
+      "fSkills": "Keahlian",
+      "fSel": "Karya Pilihan",
+      "wfTrig": "Permintaan halaman atau fitur baru diterima, lengkap dengan referensi desainnya.",
+      "wfRefine": " di semua layar, haluskan animasi, samakan dengan desain.",
+      "wfRout": " berdasarkan kebutuhan project dan tim yang akan merawatnya.",
+      "ctaMail": "Email langsung:",
+      "flowAria": "Diagram alur kerja Agung: Figma Design, Brief, UI Kit, dan Assets masuk ke Agung, lalu keluar menjadi Clean Code, Responsive UI, SIMRS Feature, dan Live Website. Garis penghubungnya dialiri cahaya lime yang bergerak.",
+      "navProcess": "Proses",
+      "navWork": "Karya",
+      "fMain": "Situs utama",
+      "lang": "EN",
+      "langAria": "Switch to English",
+      "work1Tag": "Sejak Mei 2021 · Pekerjaan Utama",
+      "hospSys": "Sistem Rumah Sakit"
+    },
+    "en": {
+      "fProcess": "Process",
+      "ddHow": "How I Work",
+      "ddSteps": "Steps",
+      "navContact": "Contact",
+      "heroSub": "I turn Figma designs into clean, tidy code. Every brief, asset, and idea flows through the same process: Design, Code, Result.",
+      "heroCta": "See My Work",
+      "aboutLead": "I’m Agung Fitrah Wibowo, a Front-End Developer &amp; UI/UX Designer from Deli Serdang, North Sumatra. Since 2021 I’ve worked as a programmer in the hospital information system (SIMRS) unit at RSUP H. Adam Malik Medan, and I’ve been building since 2019.",
+      "tab3": "03 / Result",
+      "tabBtn": "See the Flow",
+      "benLead": "A clear process from design to release gets work done faster, keeps it easy to maintain, and ready to grow.",
+      "ben1": "Tidy Figma components translate straight into reusable code components, so new pages aren’t built from scratch.",
+      "ben2": "Design decisions are made up front, while they’re still cheap to change. The result: fewer revisions and code the team can read easily.",
+      "ben3": "A consistent code structure means the next feature just follows the existing pattern, like the SIMRS features that keep growing.",
+      "howLead": "Four simple steps I use on every project, from the first brief to a live website people can use.",
+      "step1": "Tell me what you need in plain words. I shape it into a clear Figma design: the pages, the components, and the flow.",
+      "step2": "The design becomes clean HTML, CSS, and JavaScript, or a framework like React, Vue, or Svelte when the project needs it.",
+      "step3": "The details get a second pass: responsive on every screen, smooth animation, and a look that stays true to the original design.",
+      "step4h": "Result",
+      "step4": "The website or feature ships ready to use, with a structure that makes the next round of work easy.",
+      "wfLead": "The same flow for every project: a brief comes in, the design becomes code, then it’s routed to the stack that fits best.",
+      "wfRef": "References",
+      "wfDtc": "Read the Figma design, map its components, then write the code with a tidy, consistent structure.",
+      "wfRefineB": "Check responsiveness",
+      "wfRoutB": "Pick the stack",
+      "o1": "Interactive web app",
+      "o2": "Light and fast",
+      "o3": "CMS-powered website",
+      "toolsNote": "The tools I use every day, from design to deploy.",
+      "worksTag": "Selected Work",
+      "worksLead": "Two main jobs from my portfolio: one at the hospital where I work, one for an education group.",
+      "ctaP": "Got a design you want built, or a project that needs a tidy front-end? Tell me your idea and I’ll help turn it into something people can use.",
+      "fSkills": "Skills",
+      "fSel": "Selected Work",
+      "wfTrig": "A request for a new page or feature arrives, complete with design references.",
+      "wfRefine": " on every screen, smooth the animation, match the design.",
+      "wfRout": " based on the project’s needs and the team that will maintain it.",
+      "ctaMail": "Email me:",
+      "flowAria": "Diagram of Agung’s workflow: Figma Design, Brief, UI Kit, and Assets flow into Agung, then come out as Clean Code, Responsive UI, SIMRS Feature, and Live Website. Moving lime light runs along the connecting lines.",
+      "navProcess": "Process",
+      "navWork": "Work",
+      "fMain": "Main site",
+      "lang": "ID",
+      "langAria": "Ganti ke Bahasa Indonesia",
+      "work1Tag": "Since May 2021 · Main Job",
+      "hospSys": "Hospital System"
+    }
+  };
+  var lang = "";
+  try { lang = new URLSearchParams(location.search).get("lang") || localStorage.getItem("afw-lang") || ""; } catch (e) {}
+  if (lang !== "id" && lang !== "en") lang = "en";
+
+  /* ---------- Star-trail layers: tiap garis cahaya jadi 4 lapis berekor ---------- */
+  document.querySelectorAll(".path-flow").forEach(function(el){
+    el.classList.add("trail-1");
+    el.style.animationDelay = reduced ? "0s" : "-" + (Math.random() * 3).toFixed(2) + "s";
+    var prev = el;
+    for (var i = 2; i <= 8; i++){
+      var c = el.cloneNode(false);
+      c.classList.remove("trail-1"); c.classList.add("trail-" + i);
+      prev.parentNode.insertBefore(c, prev.nextSibling); prev = c;
+    }
+  });
+
+  /* ---------- Workflow canvas: skala mengikuti lebar ---------- */
+  var wfFit = document.getElementById("wfFit"), wfStage = document.getElementById("wfStage");
+  function fitWf(){
+    if (!wfFit || !wfStage) return;
+    if (window.innerWidth <= 860){ wfStage.style.transform = ""; wfFit.style.height = ""; return; }
+    var k = Math.min(1, wfFit.clientWidth / 1060);
+    wfStage.style.transform = "scale(" + k + ")";
+    wfFit.style.height = (480 * k) + "px";
+  }
+  fitWf(); window.addEventListener("resize", fitWf);
+
+  /* ---------- Timeline: langkah menyala saat sejajar dengan judul di kiri ---------- */
+  var stepEls = Array.prototype.slice.call(document.querySelectorAll(".steps .step"));
+  var stepHead = document.querySelector(".how-left h2");
+  var stepTick = false;
+  var howLeft = document.querySelector(".how-left"), howSticky = document.querySelector(".how-left .sticky");
+  function updateSteps(){
+    stepTick = false;
+    if (!stepEls.length || !stepHead) return;
+    var n = stepEls.length, active = 0;
+    if (window.innerWidth > 860 && howLeft && howSticky){
+      /* progres = seberapa jauh judul kiri sudah ikut turun (sticky) di kolomnya */
+      /* langkah aktif = yang sudah sejajar dengan bagian atas judul kiri */
+      var line = howSticky.getBoundingClientRect().top + 60;
+      stepEls.forEach(function(el, i){ if (el.getBoundingClientRect().top <= line) active = i; });
+    } else {
+      var line = window.innerHeight * 0.45;
+      stepEls.forEach(function(el, i){ if (el.getBoundingClientRect().top <= line) active = i; });
+    }
+    stepEls.forEach(function(el, i){
+      var d = Math.abs(i - active);
+      el.classList.toggle("active", d === 0);
+      if (d === 0) el.removeAttribute("data-d"); else el.setAttribute("data-d", Math.min(d, 3));
+    });
+  }
+  /* garis timeline: dari garis baris tag sampai dasar section */
+  var tlEl = document.querySelector(".steps .tl"), stepsWrap = document.querySelector(".steps");
+  function fitTl(){
+    if (!tlEl || !stepsWrap || !stepEls.length) return;
+    /* beri ruang di bawah kolom kanan secukupnya supaya judul kiri bisa turun sejajar langkah terakhir */
+    stepsWrap.style.paddingBottom = "";
+    if (window.innerWidth > 860 && howSticky){
+      var lastEl = stepEls[stepEls.length - 1];
+      var tail = stepsWrap.getBoundingClientRect().bottom - lastEl.getBoundingClientRect().top;
+      var need = howSticky.offsetHeight - tail;
+      if (need > 0) stepsWrap.style.paddingBottom = need + "px";
+    }
+    var dot = stepEls[stepEls.length - 1].querySelector(".sdot");
+    if (!dot) return;
+    /* pakai offset (bukan rect) supaya tidak terganggu animasi reveal */
+    function offIn(el, anc){ var y = 0; while (el && el !== anc){ y += el.offsetTop; el = el.offsetParent; } return y; }
+    var sec = stepsWrap.closest("section");
+    var dotY = offIn(dot, stepsWrap) + dot.offsetHeight / 2;
+    var top = 80 - offIn(stepsWrap, sec);   /* mulai dari garis di bawah baris tag */
+    tlEl.style.top = top + "px";
+    tlEl.style.height = Math.max(dotY - top, sec.offsetHeight - 80) + "px";   /* sampai dasar section */
+  }
+  fitTl();
+  window.addEventListener("resize", fitTl);
+  window.addEventListener("load", fitTl);
+
+  function reqSteps(){ if (!stepTick){ stepTick = true; window.requestAnimationFrame(updateSteps); } }
+  window.addEventListener("scroll", reqSteps, {passive:true});
+  window.addEventListener("resize", reqSteps);
+  updateSteps();
+
+  /* ---------- Grid dinamis: kolom sejajar rel, baris membagi tinggi section ---------- */
+  var gridSecs = Array.prototype.slice.call(document.querySelectorAll("main > section"));
+  function fitGrid(){
+    var vw = window.innerWidth, gut = Math.min(24, Math.max(8, vw * 0.018));
+    gridSecs.forEach(function(sec){
+      var w = sec.clientWidth;
+      var rail = Math.max(gut, w / 2 - 590);
+      var rw = w - 2 * rail;
+      var target = Math.min(96, Math.max(48, w / 22));
+      var nx = Math.max(1, Math.round(rw / target)), cell = rw / nx;
+      sec.style.setProperty("--gx", rail + "px");
+      sec.style.setProperty("--cx", cell + "px");
+      sec.style.setProperty("--cy", cell + "px");
+    });
+  }
+  fitGrid();
+  window.addEventListener("resize", fitGrid);
+  window.addEventListener("load", fitGrid);
+  if ("ResizeObserver" in window){
+    var gridRo = new ResizeObserver(fitGrid);
+    gridSecs.forEach(function(sec){ gridRo.observe(sec); });
+  }
+
+  /* ---------- Smart navbar: hide on scroll down, show on scroll up ---------- */
+  var nav = document.getElementById("topnav");
+  var lastY = window.scrollY, tickingNav = false;
+  function onScrollNav(){
+    var y = window.scrollY;
+    if (y > 140 && y > lastY + 4) nav.classList.add("hidden");
+    else if (y < lastY - 4 || y <= 140) nav.classList.remove("hidden");
+    lastY = y; tickingNav = false;
+  }
+  window.addEventListener("scroll", function(){
+    if(!tickingNav){ window.requestAnimationFrame(onScrollNav); tickingNav = true; }
+  }, {passive:true});
+
+  /* ---------- Scroll reveal ---------- */
+  var rvEls = document.querySelectorAll(".rv");
+  if ("IntersectionObserver" in window && !reduced){
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(e){ if(e.isIntersecting){ e.target.classList.add("in"); io.unobserve(e.target); } });
+    }, {threshold: 0.12, rootMargin: "0px 0px -6% 0px"});
+    rvEls.forEach(function(el){ io.observe(el); });
+  } else {
+    rvEls.forEach(function(el){ el.classList.add("in"); });
+  }
+
+  /* ---------- Parallax (clearly perceptible, smooth easing) ---------- */
+  var plxEls = Array.prototype.slice.call(document.querySelectorAll("[data-plx]"));
+  if (plxEls.length && !reduced){
+    var target = window.scrollY, current = window.scrollY;
+    function loop(){
+      target = window.scrollY;
+      current += (target - current) * 0.085;
+      if (Math.abs(target - current) < 0.05) current = target;
+      plxEls.forEach(function(el){
+        var r = el.getBoundingClientRect();
+        var centerOffset = (r.top + r.height/2 - window.innerHeight/2);
+        var speed = parseFloat(el.getAttribute("data-plx")) || 0.15;
+        el.style.transform = "translateY(" + (-centerOffset * speed * 0.35).toFixed(1) + "px)";
+      });
+      window.requestAnimationFrame(loop);
+    }
+    window.requestAnimationFrame(loop);
+  }
+
+  /* ---------- About tabs ---------- */
+  var tabData = { id: [
+    { kicker:"Design Workflow · Figma", title:"Mulai dari desain yang jelas.",
+      text:"Semua berawal di Figma: layout, komponen, dan alur pengguna disusun dulu sampai rapi, supaya tahap coding tidak menebak-nebak. Desain yang jelas membuat hasil akhir konsisten.",
+      panelLabel:"Describe your workflow...", panelText:"Ubah halaman ini dari desain Figma menjadi kode yang bersih, lalu tampilkan dengan rapi di semua ukuran layar.",
+      chips:["Figma","Auto Layout","Design System"] },
+    { kicker:"Smart Logic · Code", title:"Kode bersih yang mudah dirawat.",
+      text:"Desain diterjemahkan menjadi HTML, CSS, dan JavaScript yang tidy, atau framework modern seperti React, Vue, dan Svelte. Bootstrap dan Tailwind dipakai saat memang mempercepat pekerjaan.",
+      panelLabel:"Build the interface...", panelText:"Susun komponennya sekali, pakai ulang di banyak halaman. Pastikan responsif, cepat, dan setia pada desain.",
+      chips:["React · Vue · Svelte","Tailwind","Clean Code"] },
+    { kicker:"Monitoring · Hasil", title:"Hasil yang siap dipakai.",
+      text:"Tahap akhir adalah pemeriksaan: tampilan di berbagai layar, detail interaksi, dan kerapian akhir sebelum dirilis, seperti fitur SIMRS yang dipakai setiap hari di rumah sakit.",
+      panelLabel:"Ship the result...", panelText:"Cek semua ukuran layar, haluskan animasinya, lalu rilis. Hasilnya: website live yang siap dipakai dan gampang dikembangkan.",
+      chips:["Responsive","Live Website","SIMRS Feature"] }
+  ],
+  en: [
+    { kicker:"Design Workflow · Figma", title:"Start from a clear design.",
+      text:"Everything starts in Figma: layout, components, and user flow are laid out until they’re tidy, so the coding stage never has to guess. A clear design keeps the end result consistent.",
+      panelLabel:"Describe your workflow...", panelText:"Turn this page from a Figma design into clean code, then make it look tidy on every screen size.",
+      chips:["Figma","Auto Layout","Design System"] },
+    { kicker:"Smart Logic · Code", title:"Clean code that’s easy to maintain.",
+      text:"The design becomes tidy HTML, CSS, and JavaScript, or a modern framework like React, Vue, and Svelte. Bootstrap and Tailwind come in when they genuinely speed things up.",
+      panelLabel:"Build the interface...", panelText:"Build the components once and reuse them across pages. Make sure it’s responsive, fast, and true to the design.",
+      chips:["React · Vue · Svelte","Tailwind","Clean Code"] },
+    { kicker:"Monitoring · Result", title:"Results ready to use.",
+      text:"The last stage is review: how it looks across screens, interaction details, and final polish before release, like the SIMRS features used every day at the hospital.",
+      panelLabel:"Ship the result...", panelText:"Check every screen size, smooth the animation, then release. The result: a live website that’s ready to use and easy to extend.",
+      chips:["Responsive","Live Website","SIMRS Feature"] }
+  ] };
+  var curTab = 0;
+  function renderTab(){
+    var d = tabData[lang][curTab];
+    kicker.textContent = d.kicker; title.textContent = d.title; text.textContent = d.text;
+    pLabel.textContent = d.panelLabel; pText.textContent = d.panelText;
+    pChips.innerHTML = d.chips.map(function(c){ return "<span>"+c+"</span>"; }).join("");
+  }
+  var tabs = document.querySelectorAll(".tab");
+  var kicker = document.getElementById("tabKicker"), title = document.getElementById("tabTitle"),
+      text = document.getElementById("tabText"), pLabel = document.getElementById("panelLabel"),
+      pText = document.getElementById("panelText"), pChips = document.getElementById("panelChips");
+  tabs.forEach(function(tab){
+    tab.addEventListener("click", function(){
+      tabs.forEach(function(t){ t.setAttribute("aria-selected","false"); });
+      tab.setAttribute("aria-selected","true");
+      curTab = parseInt(tab.getAttribute("data-tab"),10);
+      renderTab();
+    });
+  });
+
+  /* ================================================================
+     WebGL SHADER — raw WebGL + custom GLSL (no CSS imitation)
+     Animated fbm-noise flow glow in lime/green, matching the SVG
+     light-stream theme. Used for: ambient page background + the
+     green About panel. Static single frame under reduced motion.
+     ================================================================ */
+  window.__glFrames = 0;
+  var VERT = [
+    "attribute vec2 aPos;",
+    "void main(){ gl_Position = vec4(aPos, 0.0, 1.0); }"
+  ].join("\n");
+  var FRAG = [
+    "precision highp float;",
+    "uniform vec2 uRes;",
+    "uniform float uTime;",
+    "uniform float uIntensity;",
+    "uniform float uSat;",
+    "uniform float uGrain;",
+    "uniform float uScale;",
+    "float hash12(vec2 p){",
+    "  vec3 p3 = fract(vec3(p.xyx) * 0.1031);",
+    "  p3 += dot(p3, p3.yzx + 33.33);",
+    "  return fract((p3.x + p3.y) * p3.z);",
+    "}",
+    "float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123); }",
+    "float noise(vec2 p){",
+    "  vec2 i = floor(p); vec2 f = fract(p);",
+    "  vec2 u = f*f*(3.0-2.0*f);",
+    "  return mix(mix(hash(i), hash(i+vec2(1.0,0.0)), u.x),",
+    "             mix(hash(i+vec2(0.0,1.0)), hash(i+vec2(1.0,1.0)), u.x), u.y);",
+    "}",
+    "float fbm(vec2 p){",
+    "  float v = 0.0; float a = 0.5;",
+    "  mat2 rot = mat2(0.8, 0.6, -0.6, 0.8);",
+    "  for(int i=0;i<5;i++){ v += a * noise(p); p = rot * p * 2.03; a *= 0.55; }",
+    "  return v;",
+    "}",
+    "void main(){",
+    "  vec2 uv = gl_FragCoord.xy / uRes.xy;",
+    "  vec2 p = uv; p.x *= uRes.x / uRes.y;",
+    "  float t = uTime * 0.055;",
+    "  vec2 q = vec2(fbm(p * uScale + t), fbm(p * uScale + vec2(5.2, 1.3) - t));",
+    "  vec2 r = vec2(fbm(p * uScale + mix(2.4, 0.9, uSat) * q + vec2(1.7, 9.2) + 0.6 * t),",
+    "                fbm(p * uScale + mix(2.4, 0.9, uSat) * q + vec2(8.3, 2.8) - 0.5 * t));",
+    "  float f = fbm(p * uScale + mix(2.6, 1.0, uSat) * r);",
+    "  vec3 deep  = vec3(0.039, 0.059, 0.039);",
+    "  vec3 moss  = mix(vec3(0.052, 0.074, 0.044), vec3(0.15, 0.27, 0.06), uSat);",
+    "  vec3 lime  = vec3(0.55, 0.78, 0.18);",
+    "  vec3 col = mix(deep, moss, smoothstep(0.30, 0.68, f));",
+    "  col = mix(col, lime, smoothstep(0.66, 0.98, f + 0.25 * length(r)) * mix(0.045, 0.85, uSat));",
+    "  float glowTR = smoothstep(0.95, 0.0, distance(uv, vec2(0.92, 1.02)));",
+    "  float glowBL = smoothstep(0.85, 0.0, distance(uv, vec2(0.02, 0.0)));",
+    "  col += lime * (glowTR * 0.07 + glowBL * 0.045) * (0.75 + 0.25 * sin(uTime * 0.4));",
+    "  float vig = smoothstep(1.25, 0.35, distance(uv, vec2(0.5, 0.5)));",
+    "  col *= mix(0.82, 1.0, vig);",
+    "  float gr = hash12(gl_FragCoord.xy + floor(uTime * 20.0) * vec2(37.0, 17.0));",
+    "  gl_FragColor = vec4(col * uIntensity + (gr - 0.5) * uGrain, 1.0);",
+    "}"
+  ].join("\n");
+
+  function makeShaderCanvas(canvas, intensity, sat, grain){
+    var gl = canvas.getContext("webgl", {antialias:false, alpha:false, preserveDrawingBuffer:false});
+    if (!gl) return null;
+    function sh(type, src){
+      var s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) return null;
+      return s;
+    }
+    var vs = sh(gl.VERTEX_SHADER, VERT), fs = sh(gl.FRAGMENT_SHADER, FRAG);
+    if (!vs || !fs) return null;
+    var prog = gl.createProgram();
+    gl.attachShader(prog, vs); gl.attachShader(prog, fs); gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return null;
+    gl.useProgram(prog);
+    var buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
+    var loc = gl.getAttribLocation(prog, "aPos");
+    gl.enableVertexAttribArray(loc);
+    gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    return {
+      gl: gl, canvas: canvas,
+      uRes: gl.getUniformLocation(prog, "uRes"),
+      uTime: gl.getUniformLocation(prog, "uTime"),
+      uInt: gl.getUniformLocation(prog, "uIntensity"),
+      uSat: gl.getUniformLocation(prog, "uSat"),
+      uGrain: gl.getUniformLocation(prog, "uGrain"),
+      uScale: gl.getUniformLocation(prog, "uScale"),
+      intensity: intensity, sat: sat, grain: grain, hidden: false
+    };
+  }
+  function sizeCanvas(sc){
+    var hi = sc.sat > 0.5;
+    var dpr = Math.min(window.devicePixelRatio || 1, hi ? 2 : 1.5);
+    var k = hi ? (sc.canvas.id === "gl-cta" ? 0.8 : 1.0) : 0.6;
+    var w = Math.max(2, Math.floor(sc.canvas.clientWidth * dpr * k));
+    var h = Math.max(2, Math.floor(sc.canvas.clientHeight * dpr * k));
+    if (sc.canvas.width !== w || sc.canvas.height !== h){
+      sc.canvas.width = w; sc.canvas.height = h;
+    }
+    sc.gl.viewport(0, 0, w, h);
+  }
+  function drawScene(sc, time){
+    sizeCanvas(sc);
+    sc.gl.uniform2f(sc.uRes, sc.canvas.width, sc.canvas.height);
+    sc.gl.uniform1f(sc.uTime, time);
+    sc.gl.uniform1f(sc.uInt, sc.intensity);
+    sc.gl.uniform1f(sc.uSat, sc.sat);
+    sc.gl.uniform1f(sc.uGrain, sc.grain);
+    sc.gl.uniform1f(sc.uScale, sc.sat > 0.5 ? 0.7 : 1.6);
+    sc.gl.drawArrays(sc.gl.TRIANGLE_STRIP, 0, 4);
+  }
+
+  var scenes = [];
+  var bgCanvas = document.getElementById("gl-bg");
+  var panelCanvas = document.getElementById("gl-panel");
+  var ctaCanvas = document.getElementById("gl-cta");
+  var s1 = makeShaderCanvas(bgCanvas, 0.6, 0.0, 0.035);
+  if (s1) scenes.push(s1);
+  var s2 = makeShaderCanvas(panelCanvas, 1.9, 1.0, 0.07);
+  if (s2) scenes.push(s2);
+  var s3 = ctaCanvas ? makeShaderCanvas(ctaCanvas, 1.8, 1.0, 0.06) : null;
+  if (s3) scenes.push(s3);
+  if ("IntersectionObserver" in window){
+    scenes.forEach(function(sc){
+      if (sc === s1) return;
+      new IntersectionObserver(function(es){ sc.hidden = !es[0].isIntersecting; }).observe(sc.canvas);
+    });
+  }
+
+  if (scenes.length){
+    document.body.classList.add("gl-on");
+    if (reduced){
+      scenes.forEach(function(sc){ drawScene(sc, 6.0); });
+      window.__glFrames = 1;
+    } else {
+      var start = performance.now(), running = true;
+      document.addEventListener("visibilitychange", function(){
+        running = !document.hidden;
+        if (running) window.requestAnimationFrame(tick);
+      });
+      function tick(now){
+        if (!running) return;
+        var t = (now - start) / 1000;
+        scenes.forEach(function(sc){ if (!sc.hidden) drawScene(sc, t); });
+        window.__glFrames++;
+        window.requestAnimationFrame(tick);
+      }
+      window.requestAnimationFrame(tick);
+    }
+  }
+  /* ---------- terapkan bahasa (teks halaman, tab, deskripsi pekerjaan dari data.js) ---------- */
+  function jobDesc(i){
+    var S = window.SITE; if (!S || !S.id || !S.id.jobs || !S.id.jobs[i]) return null;
+    var o = S[lang] && S[lang].jobs && S[lang].jobs[i];
+    return (o && o.desc) || S.id.jobs[i].desc;
+  }
+  function chrome(){
+    var t = T[lang], q = lang === "id" ? "?lang=id" : "";
+    document.documentElement.lang = lang;
+    document.querySelectorAll("[data-t]").forEach(function(el){ if (t[el.dataset.t] != null) el.innerHTML = t[el.dataset.t]; });
+    document.querySelectorAll("[data-t-aria]").forEach(function(el){ el.setAttribute("aria-label", t[el.dataset.tAria]); });
+    var b = document.getElementById("lang-btn"); b.textContent = t.lang; b.setAttribute("aria-label", t.langAria);
+    document.querySelectorAll("[data-lab]").forEach(function(a){ a.href = "../" + q; });
+    document.querySelectorAll("[data-main]").forEach(function(a){ a.href = "../../" + q; });
+    document.querySelectorAll("[data-job]").forEach(function(p){ var d = jobDesc(+p.dataset.job); if (d) p.textContent = d; });
+    renderTab();
+    fitTl(); fitGrid(); updateSteps();
+  }
+  document.getElementById("lang-btn").addEventListener("click", function(){
+    lang = lang === "id" ? "en" : "id";
+    try { localStorage.setItem("afw-lang", lang); } catch (e) {}
+    chrome();
+  });
+  chrome();
+})();
+</script>
+</body>
+</html>

@@ -34,6 +34,7 @@ jobs:
           cp -r lab/tabloid _site/lab/
           cp -r lab/channel _site/lab/
           cp -r lab/schema _site/lab/
+          cp -r lab/flow _site/lab/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
