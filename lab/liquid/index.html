@@ -9,7 +9,7 @@
     <title>Liquid · Agung Fitrah Wibowo</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=JetBrains+Mono:wght@400;500&family=Gabarito:wght@400;500;700;900&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=JetBrains+Mono:wght@400;500&family=Gabarito:wght@400..900&display=swap" rel="stylesheet" />
     <style>
       *{box-sizing:border-box;}
       html,body{margin:0;padding:0;height:100%;}
@@ -252,47 +252,163 @@
         var slide2Img = new Image(), slide2OK = false;
         slide2Img.onload = function () { slide2OK = true; if (booted && currentSlide === 1) drawActive(); };
         slide2Img.src = '../../assets/liquid-slide2.webp';
-        /* Layar hijau di foto laptop (px foto 1376×768, diukur dari gambarnya),
-           ditambah 2–3 px supaya sisa hijau JPEG di tepi ikut tertutup. Di layar tampil desain
-           (ManageBac); di dalam lensa layar yang sama menampilkan kodenya. */
-        var SCREEN = { x0: 706, y0: 176, x1: 1182, y1: 475 };
-        var designImg = new Image(), designOK = false;
-        designImg.onload = function () { designOK = true; if (booted && currentSlide === 1) drawActive(); };
-        designImg.src = '../../assets/faria-managebac.webp';
-        var glowAmt = 1;  // layar menyala saat slide masuk (0 = mati)
+        /* Empat sudut layar hijau di foto laptop (px foto 1376×768, dari garis
+           tepi yang di-fit ke gambarnya). Laptop terlihat dari samping, jadi isi
+           layar digambar dulu di kanvas datar lalu ditekuk ke empat sudut ini.
+           Di layar tampil desain (ManageBac); di dalam lensa tampil kodenya. */
+        var SCREEN_Q = [[729.3, 182.9], [1188.5, 173.5], [1186.1, 480.8], [726.0, 475.6]];
+        var SCR_W = 680, SCR_H = 450;   // about the screen's size on the 2000 px canvas, so text keeps its size
+        var scrCanvas = document.createElement('canvas');
+        scrCanvas.width = SCR_W; scrCanvas.height = SCR_H;
+        var scrCtx = scrCanvas.getContext('2d');
 
-        var CODE = [
-          '<header class="nav">',
-          '  <a class="logo" href="/">ManageBac+</a>',
-          '  <nav>',
-          '    <a href="#solutions">Solutions</a>',
-          '    <a href="#learn">Learn</a>',
-          '    <a href="/blog">Blog</a>',
-          '  </nav>',
-          '  <a class="btn btn--dark" href="/demo">Get a Demo</a>',
-          '</header>',
-          '',
-          '<section class="hero">',
-          '  <h1>Discover our <br>Next-Generation Platform</h1>',
-          '  <p>From curriculum to communication, a smarter',
-          '     way to run your school.</p>',
-          '  <a class="btn btn--ghost" href="/guide">Download the Guide</a>',
-          '  <a class="btn btn--dark" href="/demo">Get a Demo →</a>',
-          '</section>',
-          '',
-          '.hero {',
-          '  display: grid;',
-          '  place-items: center;',
-          '  padding: clamp(4rem, 10vw, 8rem) 1.5rem;',
-          '  background: linear-gradient(120deg, #f9a8d4, #fdba74);',
-          '}'
+        // homografi persegi satuan -> segiempat (Heckbert)
+        function quadMap(q) {
+          var x0 = q[0][0], y0 = q[0][1], x1 = q[1][0], y1 = q[1][1];
+          var x2 = q[2][0], y2 = q[2][1], x3 = q[3][0], y3 = q[3][1];
+          var dx1 = x1 - x2, dx2 = x3 - x2, dy1 = y1 - y2, dy2 = y3 - y2;
+          var sx = x0 - x1 + x2 - x3, sy = y0 - y1 + y2 - y3;
+          var den = dx1 * dy2 - dx2 * dy1;
+          var g = (sx * dy2 - dx2 * sy) / den, h = (dx1 * sy - sx * dy1) / den;
+          var a = x1 - x0 + g * x1, b = x3 - x0 + h * x3, c = x0;
+          var d = y1 - y0 + g * y1, e = y3 - y0 + h * y3, f = y0;
+          return function (u, v) {
+            var w = g * u + h * v + 1;
+            return [(a * u + b * v + c) / w, (d * u + e * v + f) / w];
+          };
+        }
+
+        // one triangle of the source image mapped affinely onto a destination triangle
+        function drawTri(img, s0, s1, s2, d0, d1, d2) {
+          var cx = (d0[0] + d1[0] + d2[0]) / 3, cy = (d0[1] + d1[1] + d2[1]) / 3;
+          ctx.save();
+          ctx.beginPath();
+          [d0, d1, d2].forEach(function (pt, i) {
+            var ex = pt[0] - cx, ey = pt[1] - cy, el = Math.sqrt(ex * ex + ey * ey) || 1;
+            var px = pt[0] + ex / el * 0.8, py = pt[1] + ey / el * 0.8;  // overlap to hide seams
+            if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+          });
+          ctx.closePath(); ctx.clip();
+          var sx1 = s1[0] - s0[0], sy1 = s1[1] - s0[1], sx2 = s2[0] - s0[0], sy2 = s2[1] - s0[1];
+          var dx1 = d1[0] - d0[0], dy1 = d1[1] - d0[1], dx2 = d2[0] - d0[0], dy2 = d2[1] - d0[1];
+          var det = sx1 * sy2 - sx2 * sy1;
+          var a = (dx1 * sy2 - dx2 * sy1) / det, c = (sx1 * dx2 - sx2 * dx1) / det;
+          var b = (dy1 * sy2 - dy2 * sy1) / det, d = (sx1 * dy2 - sx2 * dy1) / det;
+          ctx.transform(a, b, c, d, d0[0] - a * s0[0] - c * s0[1], d0[1] - b * s0[0] - d * s0[1]);
+          ctx.drawImage(img, 0, 0);
+          ctx.restore();
+        }
+
+        function drawWarped(img, q) {
+          var map = quadMap(q), NX = 8, NY = 6;
+          for (var j = 0; j < NY; j++) {
+            for (var i = 0; i < NX; i++) {
+              var u0 = i / NX, u1 = (i + 1) / NX, v0 = j / NY, v1 = (j + 1) / NY;
+              var s00 = [u0 * SCR_W, v0 * SCR_H], s10 = [u1 * SCR_W, v0 * SCR_H];
+              var s11 = [u1 * SCR_W, v1 * SCR_H], s01 = [u0 * SCR_W, v1 * SCR_H];
+              var d00 = map(u0, v0), d10 = map(u1, v0), d11 = map(u1, v1), d01 = map(u0, v1);
+              drawTri(img, s00, s10, s11, d00, d10, d11);
+              drawTri(img, s00, s11, s01, d00, d11, d01);
+            }
+          }
+        }
+
+        function quadPath(q, grow) {
+          var cx = 0, cy = 0;
+          q.forEach(function (pt) { cx += pt[0] / 4; cy += pt[1] / 4; });
+          ctx.beginPath();
+          q.forEach(function (pt, i) {
+            var ex = pt[0] - cx, ey = pt[1] - cy, el = Math.sqrt(ex * ex + ey * ey) || 1;
+            var px = pt[0] + ex / el * grow, py = pt[1] + ey / el * grow;
+            if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+          });
+          ctx.closePath();
+        }
+        var logoImg = new Image(), logoOK = false;
+        logoImg.onload = function () { logoOK = true; if (booted && currentSlide === 1) drawActive(); };
+        logoImg.src = '../../assets/liquid-managebac-logo.webp';
+        var glowAmt = 1;  // layar menyala saat slide masuk (0 = mati)
+        var scrEl = 1e9;  // ms sejak layar menyala; menggerakkan reveal desain dan kode (1e9 = selesai)
+
+        /* Editor di dalam lensa: tiga file yang berganti otomatis. Isinya mengikuti
+           halaman di layar (nav, hero, dashboard, gradien, dan reveal saat digulir). */
+        var FILES = [
+          { name: 'index.html', lang: 'html', dot: '#E34C26', lines: [
+            '<header class="site-nav">',
+            '  <a class="logo" href="/">ManageBac+</a>',
+            '  <a href="#solutions">Solutions</a>',
+            '  <a href="/blog">Blog</a>',
+            '  <a class="btn btn--dark" href="/demo">Get a Demo</a>',
+            '</header>',
+            '',
+            '<section class="hero" data-reveal>',
+            '  <h1>Discover our<br>Next-Generation Platform</h1>',
+            '  <p>From curriculum to communication, a smarter',
+            '     way to run your school.</p>',
+            '  <a class="btn btn--ghost" href="/guide">Download the Guide</a>',
+            '  <a class="btn btn--dark" href="/demo">Get a Demo →</a>',
+            '</section>',
+            '',
+            '<section class="dashboard" data-reveal>',
+            '  <h2>Welcome, Sharon!</h2>',
+            '  <ul class="quick-actions">…</ul>',
+            '</section>',
+            '',
+            '<script src="script.js"><' + '/script>'
+          ] },
+          { name: 'style.css', lang: 'css', dot: '#2965F1', lines: [
+            ':root {',
+            '  --purple: #37023D;',
+            '  --sun: #F9DE50;',
+            '  --pink: #E83CA0;',
+            '}',
+            '.hero {',
+            '  text-align: center;',
+            '  border-radius: 32px;',
+            '  background:',
+            '    radial-gradient(at 0% 50%, var(--sun), transparent),',
+            '    radial-gradient(at 50% 100%, var(--pink), transparent);',
+            '  color: var(--purple);',
+            '}',
+            '.hero h1 {',
+            '  font-size: clamp(2.5rem, 6vw, 4rem);',
+            '  font-weight: 600;',
+            '}',
+            '.btn--dark {',
+            '  background: var(--purple);',
+            '  border-radius: 999px;',
+            '}'
+          ] },
+          { name: 'script.js', lang: 'js', dot: '#F7DF1E', lines: [
+            "const nav = document.querySelector('.site-nav');",
+            '',
+            'const reveal = (el, i) => {',
+            "  el.style.setProperty('--d', i * 90 + 'ms');",
+            "  el.classList.add('in');",
+            '};',
+            '',
+            'const io = new IntersectionObserver((entries) => {',
+            '  entries.forEach((e, i) => {',
+            '    if (e.isIntersecting) reveal(e.target, i);',
+            '  });',
+            '}, { threshold: 0.2 });',
+            '',
+            "document.querySelectorAll('[data-reveal]')",
+            '  .forEach((el) => io.observe(el));',
+            '',
+            "addEventListener('scroll', () => {",
+            "  nav.classList.toggle('is-stuck', scrollY > 8);",
+            '}, { passive: true });'
+          ] }
         ];
+        var codeTab = 0, codeStart = 0, tabNextAt = 0, codeT = 1e9;  // codeT: ms sejak kode mulai diketik
         var SYN = { tag: '#FF7B72', attr: '#79C0FF', str: '#A5D6FF', text: '#E6EDF3', sel: '#D2A8FF', prop: '#79C0FF', val: '#FFA657', punc: '#8B949E' };
 
-        // tiny highlighter: HTML lines and CSS lines, enough for the snippet above
-        function tokens(line) {
+        // tiny highlighter per language; enough for the snippets above
+        var JS_KW = /^(const|let|var|function|return|if|else|new|true|false|null)$/;
+        function tokens(line, lang) {
           var out = [], m, re;
-          if (/^\s*</.test(line) || /^\s+[A-Za-z]/.test(line) && line.indexOf(':') < 0) {
+          if (lang === 'html') {
             re = /(<\/?[\w-]+)|([\w-]+)(=)|("[^"]*")|(>)|(\s+|[^<>"=\s]+|=)/g;
             while ((m = re.exec(line))) {
               if (m[1]) out.push([m[1], SYN.tag]);
@@ -301,49 +417,242 @@
               else if (m[5]) out.push([m[5], SYN.tag]);
               else out.push([m[6], SYN.text]);
             }
-          } else if (/^\s+[\w-]+:/.test(line)) {
-            m = /^(\s+)([\w-]+)(:)(.*)$/.exec(line);
-            out.push([m[1], SYN.text], [m[2], SYN.prop], [m[3], SYN.punc], [m[4], SYN.val]);
+          } else if (lang === 'css') {
+            m = /^(\s+)(--?[\w-]+)(\s*:)(.*)$/.exec(line);
+            if (m) out.push([m[1], SYN.text], [m[2], SYN.prop], [m[3], SYN.punc], [m[4], SYN.val]);
+            else if (/^\s/.test(line)) out.push([line, SYN.val]);
+            else out.push([line, SYN.sel]);
           } else {
-            out.push([line, /[{}]/.test(line) ? SYN.sel : SYN.text]);
+            re = /(\/\/.*$)|('[^']*')|([A-Za-z_$][\w$]*)(?=\()|([A-Za-z_$][\w$]*)|(\d+(?:\.\d+)?)|(=>)|(\s+|.)/g;
+            while ((m = re.exec(line))) {
+              if (m[1]) out.push([m[1], SYN.punc]);
+              else if (m[2]) out.push([m[2], SYN.str]);
+              else if (m[3]) out.push([m[3], SYN.sel]);
+              else if (m[4]) out.push([m[4], JS_KW.test(m[4]) ? SYN.tag : SYN.text]);
+              else if (m[5]) out.push([m[5], SYN.attr]);
+              else if (m[6]) out.push([m[6], SYN.tag]);
+              else out.push([m[7], SYN.text]);
+            }
           }
           return out;
         }
 
         function drawCode(x, y, w, h) {
+          var file = FILES[codeTab];
           ctx.fillStyle = '#0D1117'; ctx.fillRect(x, y, w, h);
-          // editor tab bar
+          // editor tab bar: three files, the active one raised with an orange top edge
           ctx.fillStyle = '#161B22'; ctx.fillRect(x, y, w, 30);
           var dots = ['#FF5F57', '#FEBC2E', '#28C840'];
           for (var d = 0; d < 3; d++) { ctx.fillStyle = dots[d]; ctx.beginPath(); ctx.arc(x + 16 + d * 15, y + 15, 4.5, 0, Math.PI * 2); ctx.fill(); }
-          ctx.fillStyle = '#0D1117'; ctx.fillRect(x + 70, y + 4, 120, 26);
-          ctx.fillStyle = '#E6EDF3'; ctx.font = '400 13px "JetBrains Mono", monospace';
+          ctx.font = '400 12.5px "JetBrains Mono", monospace';
           ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
-          ctx.fillText('hero.html', x + 84, y + 17);
+          var tx = x + 70;
+          for (var f = 0; f < FILES.length; f++) {
+            var tw = ctx.measureText(FILES[f].name).width + 34, on = f === codeTab;
+            if (on) {
+              ctx.fillStyle = '#0D1117'; ctx.fillRect(tx, y + 4, tw, 26);
+              ctx.fillStyle = '#FF4F12'; ctx.fillRect(tx, y + 4, tw, 2);
+            }
+            ctx.fillStyle = FILES[f].dot; ctx.beginPath(); ctx.arc(tx + 12, y + 18, 3, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = on ? '#E6EDF3' : '#8B949E';
+            ctx.fillText(FILES[f].name, tx + 22, y + 18);
+            tx += tw + 2;
+          }
           var lh = 17.5, top = y + 30 + 14;
           ctx.font = '400 13.5px "JetBrains Mono", monospace';
-          for (var i = 0; i < CODE.length; i++) {
+          for (var i = 0; i < file.lines.length; i++) {
             var ly = top + i * lh;
             if (ly > y + h - 8) break;
+            var la = Math.min(Math.max((codeT - 120 - i * 55) / 220, 0), 1);
+            if (la <= 0) continue;
+            ctx.globalAlpha = la;
             ctx.fillStyle = '#484F58';
             ctx.textAlign = 'right';
             ctx.fillText(String(i + 1), x + 32, ly);
             ctx.textAlign = 'left';
-            var cx = x + 46, tk = tokens(CODE[i]);
+            var cx = x + 46, tk = tokens(file.lines[i], file.lang);
             for (var t = 0; t < tk.length; t++) {
               ctx.fillStyle = tk[t][1];
               ctx.fillText(tk[t][0], cx, ly);
               cx += ctx.measureText(tk[t][0]).width;
             }
+            ctx.globalAlpha = 1;
           }
         }
 
+        /* Mockup landing page yang digambar di kanvas datar (lalu ditekuk ke layar).
+           Tiap bagian punya waktu mulai sendiri (ms sejak layar menyala), jadi
+           halaman "dibangun" berurutan: nav turun, judul naik per baris, tombol
+           pop, kartu di kanan dan tiga kartu fitur menyusul. Urutannya mengikuti
+           kode yang diketik di dalam lensa. */
+        function rv(start, dur) {
+          var k = (scrEl - start) / dur;
+          k = k < 0 ? 0 : (k > 1 ? 1 : k);
+          return 1 - Math.pow(1 - k, 3);
+        }
+        function rrect(x, y, w, h, r) {
+          ctx.beginPath();
+          ctx.moveTo(x + r, y);
+          ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+          ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r);
+          ctx.closePath();
+        }
         function drawDesign(x, y, w, h) {
-          ctx.fillStyle = '#FFFFFF'; ctx.fillRect(x, y, w, h);
-          if (!designOK) return;
-          var sc = Math.max(w / designImg.width, h / designImg.height);
-          var dw = designImg.width * sc, dh = designImg.height * sc;
-          ctx.drawImage(designImg, x + (w - dw) / 2, y, dw, dh);
+          var PURPLE = '#37023D', INKL = '#2B0A35';
+          var FONT = function (wt, sz) { return wt + ' ' + sz + 'px "Gabarito", sans-serif'; };
+          var k, i;
+          ctx.save();
+          ctx.translate(x, y);
+          ctx.beginPath(); ctx.rect(0, 0, w, h); ctx.clip();
+          ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, w, h);
+          ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
+
+          // Faria bar
+          k = rv(0, 450);
+          ctx.globalAlpha = k;
+          ctx.fillStyle = PURPLE; ctx.fillRect(0, 0, w, 18);
+          ctx.fillStyle = '#FFFFFF'; ctx.font = FONT(700, 11); ctx.fillText('faria', 14, 13);
+          ctx.font = FONT(500, 6.5); ctx.fillStyle = 'rgba(255,255,255,0.85)';
+          var fl = ['Learning', 'Admissions', 'School-to-Home', 'Online Courses', 'Curriculum Planning'], fx = 372;
+          for (i = 0; i < fl.length; i++) { ctx.fillText(fl[i], fx, 11.5); fx += ctx.measureText(fl[i]).width + 14; }
+          ctx.globalAlpha = 1;
+
+          // gradient hero panel
+          k = rv(60, 600);
+          ctx.save(); ctx.globalAlpha = k;
+          rrect(8, 22, w - 16, 340, 26); ctx.clip();
+          ctx.fillStyle = '#F4955F'; ctx.fillRect(0, 0, w, 362);
+          var blobs = [[0.03, 0.55, 0.42, 'rgba(250,222,80,0.95)'], [0.5, 1.02, 0.55, 'rgba(232,60,160,0.95)'],
+                       [0.04, 1.0, 0.4, 'rgba(228,150,205,0.95)'], [0.5, 0.08, 0.5, 'rgba(255,238,236,0.9)'],
+                       [0.97, 0.45, 0.4, 'rgba(247,128,50,0.9)']];
+          for (i = 0; i < blobs.length; i++) {
+            var bl = blobs[i], bx = bl[0] * w, by = 22 + bl[1] * 340, br = bl[2] * w;
+            var rg = ctx.createRadialGradient(bx, by, 0, bx, by, br);
+            rg.addColorStop(0, bl[3]); rg.addColorStop(1, bl[3].replace(/[\d.]+\)$/, '0)'));
+            ctx.fillStyle = rg; ctx.fillRect(0, 22, w, 340);
+          }
+          ctx.restore();
+
+          // nav pill
+          k = rv(150, 650);
+          ctx.save(); ctx.globalAlpha = k; ctx.translate(0, -(1 - k) * 26);
+          ctx.shadowColor = 'rgba(55,2,61,0.16)'; ctx.shadowBlur = 14; ctx.shadowOffsetY = 4;
+          ctx.fillStyle = 'rgba(255,255,255,0.82)'; rrect(22, 32, w - 44, 36, 18); ctx.fill();
+          ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+          if (logoOK) ctx.drawImage(logoImg, 34, 39, 112, 22);
+          else { ctx.fillStyle = PURPLE; ctx.font = FONT(700, 14); ctx.fillText('ManageBac+', 36, 55); }
+          ctx.fillStyle = PURPLE; ctx.font = FONT(500, 9.5);
+          var nl = [['Solutions  ⌄', 206], ['Learn  ⌄', 282], ['Resources  ⌄', 342], ['Blog', 424], ['Explore Bundles', 460]];
+          for (i = 0; i < nl.length; i++) ctx.fillText(nl[i][0], nl[i][1], 54);
+          ctx.fillText('Sign In', 552, 54);
+          ctx.fillStyle = PURPLE; rrect(594, 39, 56, 24, 12); ctx.fill();
+          ctx.fillStyle = '#FFFFFF'; ctx.font = FONT(600, 8.5); ctx.textAlign = 'center';
+          ctx.fillText('Get a Demo', 622, 54); ctx.textAlign = 'left';
+          ctx.restore();
+
+          // headline: two lines, each rising out of its own band
+          var hs = 37;
+          ctx.font = FONT(600, hs);
+          try { ctx.letterSpacing = '-0.6px'; } catch (e) {}
+          var hw2 = ctx.measureText('Next-Generation Platform').width;
+          if (hw2 > 540) { hs = Math.floor(hs * 540 / hw2); ctx.font = FONT(600, hs); }
+          var hl = ['Discover our', 'Next-Generation Platform'];
+          ctx.textAlign = 'center';
+          for (i = 0; i < 2; i++) {
+            k = rv(420 + i * 140, 650);
+            ctx.save();
+            ctx.beginPath(); ctx.rect(0, 84 + i * 42, w, 48); ctx.clip();
+            ctx.translate(0, (1 - k) * 50);
+            ctx.fillStyle = INKL; ctx.fillText(hl[i], w / 2, 118 + i * 42);
+            ctx.restore();
+          }
+          try { ctx.letterSpacing = '0px'; } catch (e) {}
+
+          // sub copy
+          k = rv(950, 550);
+          ctx.save(); ctx.globalAlpha = k; ctx.translate(0, (1 - k) * 12);
+          ctx.fillStyle = '#4A1654'; ctx.font = FONT(500, 10.5);
+          ctx.fillText('From curriculum to communication our enhanced platform ManageBac+', w / 2, 194);
+          ctx.fillText('is a smarter way to run your school.', w / 2, 209);
+          ctx.restore();
+
+          // buttons pop
+          k = rv(1150, 520);
+          ctx.save(); ctx.globalAlpha = k;
+          ctx.translate(278, 242); ctx.scale(0.85 + 0.15 * k, 0.85 + 0.15 * k); ctx.translate(-278, -242);
+          ctx.strokeStyle = 'rgba(255,196,119,0.95)'; ctx.lineWidth = 1.2; rrect(194, 226, 168, 32, 16); ctx.stroke();
+          ctx.fillStyle = '#FFC477'; ctx.font = FONT(500, 9); ctx.fillText('Download the ManageBac+ Guide', 278, 245);
+          ctx.restore();
+          k = rv(1260, 520);
+          ctx.save(); ctx.globalAlpha = k;
+          ctx.translate(428, 242); ctx.scale(0.85 + 0.15 * k, 0.85 + 0.15 * k); ctx.translate(-428, -242);
+          ctx.fillStyle = PURPLE; rrect(372, 226, 112, 32, 16); ctx.fill();
+          ctx.fillStyle = '#FFFFFF'; ctx.font = FONT(600, 9.5); ctx.fillText('Get a Demo  →', 428, 245);
+          ctx.restore();
+          ctx.textAlign = 'left';
+
+          // dashboard card rises from the bottom, then its content builds
+          k = rv(1350, 950);
+          ctx.save(); ctx.globalAlpha = k; ctx.translate(0, (1 - k) * 90);
+          var cx0 = 96, cy0 = 286, cw = 488;
+          ctx.shadowColor = 'rgba(55,2,61,0.28)'; ctx.shadowBlur = 26; ctx.shadowOffsetY = 8;
+          ctx.fillStyle = '#FFFFFF'; rrect(cx0, cy0, cw, 400, 10); ctx.fill();
+          ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+          ctx.save(); rrect(cx0, cy0, cw, 400, 10); ctx.clip();
+          ctx.fillStyle = '#F3F4F7'; ctx.fillRect(cx0 + 24, cy0 + 24, cw - 24, 380);
+          ctx.fillStyle = '#FFFFFF'; ctx.fillRect(cx0, cy0, cw, 24);
+          ctx.fillStyle = 'rgba(20,17,15,0.08)'; ctx.fillRect(cx0, cy0 + 24, cw, 1);
+          ctx.fillStyle = '#FFFFFF'; ctx.fillRect(cx0, cy0 + 25, 24, 380);
+          ctx.fillStyle = 'rgba(20,17,15,0.06)'; ctx.fillRect(cx0 + 24, cy0 + 25, 1, 380);
+          // top bar
+          ctx.fillStyle = '#555'; for (i = 0; i < 3; i++) ctx.fillRect(cx0 + 9, cy0 + 8 + i * 3.5, 9, 1.2);
+          ctx.fillStyle = PURPLE; rrect(cx0 + 28, cy0 + 5, 14, 14, 3); ctx.fill();
+          ctx.fillStyle = '#F7B955'; ctx.font = FONT(700, 9); ctx.fillText('f', cx0 + 33, cy0 + 15.5);
+          ctx.fillStyle = '#1B1B1F'; ctx.font = FONT(600, 7.5); ctx.fillText('Faria International School', cx0 + 48, cy0 + 15);
+          ctx.strokeStyle = '#C9CCD3'; ctx.lineWidth = 0.8; rrect(cx0 + 200, cy0 + 5, 130, 14, 4); ctx.stroke();
+          ctx.fillStyle = '#777'; ctx.font = FONT(500, 6.5); ctx.fillText('Search', cx0 + 222, cy0 + 15);
+          ctx.fillStyle = PURPLE; rrect(cx0 + 340, cy0 + 5, 14, 14, 4); ctx.fill();
+          ctx.fillStyle = '#6B6F7A';
+          for (i = 0; i < 4; i++) { ctx.beginPath(); ctx.arc(cx0 + 366 + i * 13, cy0 + 12, 3.6, 0, Math.PI * 2); ctx.fill(); }
+          ctx.fillStyle = '#C9885A'; ctx.beginPath(); ctx.arc(cx0 + 466, cy0 + 12, 7, 0, Math.PI * 2); ctx.fill();
+          // sidebar icons
+          ctx.fillStyle = '#ECEAF2'; rrect(cx0 + 4, cy0 + 31, 16, 16, 4); ctx.fill();
+          ctx.fillStyle = PURPLE;
+          for (i = 0; i < 5; i++) rrect(cx0 + 8, cy0 + 35 + i * 19, 8, 8, 2), ctx.fill();
+          ctx.restore();
+
+          // welcome
+          k = rv(1900, 500);
+          ctx.save(); ctx.globalAlpha *= k; ctx.translate(0, (1 - k) * 10);
+          ctx.fillStyle = '#6B6F7A'; ctx.font = FONT(500, 6.5); ctx.fillText('Thursday, November 07, 2024', cx0 + 36, cy0 + 40);
+          ctx.fillStyle = '#14110F'; ctx.font = FONT(600, 15); ctx.fillText('Welcome, Sharon!', cx0 + 36, cy0 + 59);
+          ctx.strokeStyle = '#D5D8DE'; ctx.lineWidth = 0.8; ctx.fillStyle = '#FFFFFF';
+          rrect(cx0 + 380, cy0 + 34, 98, 18, 4); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#333'; ctx.font = FONT(500, 6.5); ctx.fillText('Customise Dashboard', cx0 + 394, cy0 + 45.5);
+          ctx.restore();
+
+          // four quick actions
+          var qa = [['Create Unit Planner', '#F5B84A'], ['Add Assessment Task', '#D9DCE3'], ['Create Discussion', '#F2C14B'], ['Add Resources', '#D9772C']];
+          for (i = 0; i < 4; i++) {
+            k = rv(2050 + i * 130, 520);
+            var qx = cx0 + 36 + i * 111;
+            ctx.save(); ctx.globalAlpha *= k; ctx.translate(0, (1 - k) * 16);
+            ctx.fillStyle = '#FFFFFF'; ctx.strokeStyle = 'rgba(20,17,15,0.07)'; ctx.lineWidth = 0.8;
+            rrect(qx, cy0 + 70, 104, 34, 4); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = qa[i][1]; rrect(qx + 8, cy0 + 80, 14, 14, 3); ctx.fill();
+            ctx.fillStyle = '#1B1B1F'; ctx.font = FONT(500, 6.2); ctx.fillText(qa[i][0], qx + 26, cy0 + 90);
+            ctx.restore();
+          }
+
+          // quick links panel
+          k = rv(2650, 550);
+          ctx.save(); ctx.globalAlpha *= k; ctx.translate(0, (1 - k) * 18);
+          ctx.fillStyle = '#FFFFFF'; ctx.strokeStyle = 'rgba(20,17,15,0.07)'; ctx.lineWidth = 0.8;
+          rrect(cx0 + 36, cy0 + 114, 444, 80, 5); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#2C3140'; ctx.font = FONT(500, 9.5); ctx.fillText('Quick Links for Admin', cx0 + 46, cy0 + 132);
+          ctx.restore();
+          ctx.restore();
+          ctx.restore();
         }
 
         function drawSlide2Photo() {
@@ -352,14 +661,23 @@
             var dw = slide2Img.width * sc, dh = slide2Img.height * sc;
             var ox = (TW - dw) / 2, oy = (TH - dh) / 2;
             ctx.drawImage(slide2Img, ox, oy, dw, dh);
-            var sx = ox + SCREEN.x0 * sc, sy = oy + SCREEN.y0 * sc;
-            var sw = (SCREEN.x1 - SCREEN.x0) * sc, sh = (SCREEN.y1 - SCREEN.y0) * sc;
-            ctx.fillStyle = '#050505'; ctx.fillRect(sx, sy, sw, sh);   // screen off
-            ctx.save();
-            ctx.beginPath(); ctx.rect(sx, sy, sw, sh); ctx.clip();
-            ctx.globalAlpha = glowAmt;
-            if (colorPass) drawCode(sx, sy, sw, sh); else drawDesign(sx, sy, sw, sh);
+            var q = SCREEN_Q.map(function (pt) { return [ox + pt[0] * sc, oy + pt[1] * sc]; });
+            // flat screen content first (design, or code for the lens pass)
+            var main = ctx;
+            ctx = scrCtx;
+            if (colorPass) drawCode(0, 0, SCR_W, SCR_H); else drawDesign(0, 0, SCR_W, SCR_H);
+            ctx = main;
+            // grow the quad ~4 px so the green JPEG fringe is covered too
+            ctx.fillStyle = '#050505'; quadPath(q, 5); ctx.fill();
+            ctx.save(); quadPath(q, 4); ctx.clip();
+            var gq = (function () {
+              var cx = 0, cy = 0; q.forEach(function (pt) { cx += pt[0] / 4; cy += pt[1] / 4; });
+              return q.map(function (pt) { var ex = pt[0] - cx, ey = pt[1] - cy, el = Math.sqrt(ex * ex + ey * ey) || 1; return [pt[0] + ex / el * 4, pt[1] + ey / el * 4]; });
+            })();
+            drawWarped(scrCanvas, gq);
             ctx.restore();
+            // screen switching on: black over the content fades away
+            if (glowAmt < 1) { ctx.fillStyle = 'rgba(5,5,5,' + (1 - glowAmt) + ')'; quadPath(q, 5); ctx.fill(); }
             return;
           }
           // placeholder: dark room, a plinth and a soft object where the photo goes
@@ -1066,8 +1384,19 @@
             headOff = HEAD_FROM * Math.pow(1 - ht, 3);
             var gt = Math.min(Math.max((el - 420) / 900, 0), 1);
             glowAmt = gt * gt * (3 - 2 * gt);
-            if (el >= 1350) { headOff = 0; glowAmt = 1; headStart = -1; }
+            scrEl = el - 420;
+            codeT = scrEl;
+            if (el >= (currentSlide === 1 ? 4200 : 1350)) { headOff = 0; glowAmt = 1; scrEl = 1e9; codeT = 1e9; headStart = -1; }
             drawActive();
+          } else if (currentSlide === 1 && !transitioning) {
+            // reveal done: the editor flips to the next file every few seconds and types it in
+            if (tabNextAt === 0) tabNextAt = now + 3000;
+            if (now >= tabNextAt) {
+              codeTab = (codeTab + 1) % FILES.length;
+              codeStart = now; tabNextAt = now + 4200; codeT = 0;
+            }
+            if (codeStart > 0 && now - codeStart < 1900) { codeT = now - codeStart; drawActive(); }
+            else if (codeStart > 0 && codeT !== 1e9) { codeT = 1e9; drawActive(); }
           }
           u.uMouse.value.set(pos.x, pos.y);
           u.uPinch.value.set(pinchSm.x, pinchSm.y);
@@ -1106,7 +1435,7 @@
         var notchArrow = document.getElementById('notchArrow');
         var slideLabels = [
           'Slide Build Your Website: panel kuning, foto hitam-putih Agung Fitrah Wibowo, dan lensa kaca cair yang mengikuti pointer',
-          'Slide Design to Code: laptop di atas batu menampilkan desain landing page, judul oranye besar, dan lensa kaca hitam yang memperlihatkan kode di balik desain itu'
+          'Slide Design to Code: laptop di atas batu menampilkan halaman landing ManageBac+, judul oranye besar, dan lensa kaca hitam yang memperlihatkan kode di balik halaman itu'
         ];
 
         function applySlide(idx) {
@@ -1155,8 +1484,9 @@
             if (!reduced) { shrinkStart = -1; lensScale = 0; growStart = performance.now(); holdUntil = growStart + GROW_DUR * 0.8; }
             else { lensScale = 1; }
             // headline starts off to the left and slides in while the colour fades
-            if (!reduced && ready) { headOff = HEAD_FROM; glowAmt = 0; headStart = performance.now(); }
-            else { headOff = 0; glowAmt = 1; }
+            codeTab = 0; codeStart = 0; tabNextAt = 0;
+            if (!reduced && ready) { headOff = HEAD_FROM; glowAmt = 0; scrEl = -1; codeT = -1; headStart = performance.now(); }
+            else { headOff = 0; glowAmt = 1; scrEl = 1e9; codeT = 1e9; }
             applySlide(idx);
           }
           try {
