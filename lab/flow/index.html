@@ -8,6 +8,9 @@
 <meta name="theme-color" content="#0A0F0A" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23151515'/%3E%3Ctext x='16' y='21.5' font-family='Arial' font-weight='700' font-size='12' fill='%23e3f45c' text-anchor='middle'%3EAFW%3C/text%3E%3C/svg%3E" />
 <title>Flow · Agung Fitrah Wibowo</title>
+<script>
+if ("IntersectionObserver" in window && !matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentElement.classList.add("rv-on");
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
@@ -65,9 +68,9 @@
   body{background:var(--bg)}
   .frame{
     position:relative;margin:0;background:var(--bg);
-    --gut:clamp(8px,1.8vw,24px);
+    --gut:0px;
   }
-  /* rel kiri-kanan: menempel ke lebar konten (1180px), bukan ke tepi layar */
+  /* rel kiri-kanan: mengikuti lebar konten 1180px; di layar lebih sempit menempel ke tepi layar */
   .frame{--rail:max(var(--gut),calc(50% - 590px))}
   .frame::before,.frame::after{
     content:"";position:absolute;top:0;bottom:0;width:1px;z-index:2;pointer-events:none;background:var(--line);
@@ -114,7 +117,7 @@
     transition:transform .45s cubic-bezier(.22,1,.36,1);
   }
   header.nav.hidden{transform:translateY(-140%)}
-  header.nav{--gut:clamp(8px,1.8vw,24px);--rail:max(var(--gut),calc(50% - 590px))}
+  header.nav{--gut:0px;--rail:max(var(--gut),calc(50% - 590px))}
   header.nav::before,header.nav::after{content:"";position:absolute;top:0;bottom:0;width:1px;background:var(--line);pointer-events:none}
   header.nav::before{left:var(--rail)}
   header.nav::after{right:var(--rail)}
@@ -195,9 +198,41 @@
   }
 
   /* ---------- reveal + parallax ---------- */
-  .rv{transform:translateY(30px);transition:transform .85s cubic-bezier(.22,1,.36,1)}
-  .rv.in{transform:none}
-  .rv-d1{transition-delay:.08s}.rv-d2{transition-delay:.16s}.rv-d3{transition-delay:.24s}
+  /* Reveal: memudar sambil naik saat masuk layar; animation (bukan transition) agar hover bawaan tidak tertimpa */
+  @keyframes rv-up{from{opacity:0;translate:0 30px}}
+  @keyframes rv-fade{from{opacity:0}}
+  .rv-on .rv:not(.in){opacity:0}
+  .rv-on .rv.in{animation:rv-up .85s cubic-bezier(.22,1,.36,1) var(--d,0s) both}
+  .rv-on .rv.rv-fade.in{animation-name:rv-fade}
+  /* Kartu workflow pop satu per satu mengikuti arah alur, kiri ke kanan */
+  @keyframes rv-pop{from{opacity:0;scale:.6}60%{opacity:1;scale:1.06}80%{scale:.98}}
+  .rv-on .wf.in .wf-card,.rv-on .wf.in .wf-out{animation:rv-pop .6s cubic-bezier(.3,.7,.4,1) var(--d,0s) both}
+  /* Navbar turun dari atas saat dimuat, lalu isinya menyusul kiri ke kanan (translate, agar transform sembunyi-saat-scroll tetap jalan) */
+  @keyframes nav-in{from{translate:0 -100%}}
+  @keyframes nav-item{from{opacity:0;translate:0 -12px}}
+  .rv-on header.nav{animation:nav-in .7s cubic-bezier(.22,1,.36,1) both}
+  .rv-on header.nav .nav-item{animation:nav-item .5s cubic-bezier(.22,1,.36,1) calc(.3s + var(--s,0s)) both}
+  /* Judul: baris putih lalu baris abu-abu naik bergantian (baris pertama dibungkus .h-l1 oleh JS) */
+  .rv-on .rv.in:is(h1,h2):has(.h-l1){animation:none}
+  .rv-on :is(h1,h2) .h-l1,.rv-on :is(h1,h2):has(.h-l1) .grey-line{display:inline-block}
+  .rv-on .rv.in .h-l1,.rv-on .rv.in:has(.h-l1) .grey-line{animation:rv-up .85s cubic-bezier(.22,1,.36,1) var(--d,0s) both}
+  .rv-on .rv.in:has(.h-l1) .grey-line{animation-delay:calc(var(--d,0s) + .14s)}
+  /* Paragraf pendamping judul menyusul sedikit setelah judulnya */
+  .rv-on .lead.rv.in{animation-delay:calc(var(--d,0s) + .2s)}
+  /* Isi tab About: kiri berurutan, lalu kartu prompt dan chip di panel kanan; diputar ulang saat ganti tab */
+  .rv-on .about-grid.in .tab-body>*,.rv-on .about-grid.in .panel-card,.rv-on .about-grid.in .panel-chips>span{animation:rv-up .7s cubic-bezier(.22,1,.36,1) calc(var(--d,0s) + var(--s,0s)) both}
+  .rv-on .about-grid.in .panel-chips>span{animation-name:rv-pop;animation-duration:.5s}
+  .rv-on .tab-body>:nth-child(1){--s:.25s}.rv-on .tab-body>:nth-child(2){--s:.33s}
+  .rv-on .tab-body>:nth-child(3){--s:.41s}.rv-on .tab-body>:nth-child(4){--s:.49s}
+  .rv-on .panel-card{--s:.35s}
+  .rv-on .panel-chips>:nth-child(1){--s:.6s}.rv-on .panel-chips>:nth-child(2){--s:.67s}.rv-on .panel-chips>:nth-child(3){--s:.74s}
+  /* Diagram hero mengikuti alur: masukan kiri → garis → Agung → garis → hasil kanan; --s = urutan dari JS */
+  @keyframes hd-draw{from{stroke-dashoffset:1000}}
+  .rv-on .flow-wrap.rv.in{animation:none}
+  .rv-on .flow-wrap .hn,.rv-on .flow-wrap .hc{transform-box:fill-box;transform-origin:center}
+  .rv-on .flow-wrap.in .hn,.rv-on .flow-wrap.in .hc{animation:rv-pop .6s cubic-bezier(.3,.7,.4,1) calc(var(--d,0s) + var(--s,0s)) both}
+  .rv-on .flow-wrap.in .path-base{stroke-dasharray:1000;animation:hd-draw .55s cubic-bezier(.5,0,.3,1) calc(var(--d,0s) + var(--s,0s)) both}
+  .rv-on .flow-wrap.in .hd-trails{animation:rv-fade .6s ease calc(var(--d,0s) + 1.9s) both}
   [data-plx]{will-change:transform}
 
   /* ---------- HERO ---------- */
@@ -392,16 +427,20 @@
   .wf-out .o-name{white-space:nowrap;font-size:13px;font-weight:700;line-height:1.3}
   .wf-out .o-sub{font-size:11.5px;color:var(--grey)}
   .wf-out .o-dots{margin-left:auto;color:var(--grey2);letter-spacing:2px}
+  .wf-dots{display:none}
+  /* Mobile: diagram tetap horizontal di ukuran asli, digeser dengan 4 titik snap (satu per kolom alur) */
   @media (max-width:860px){
-    .wf{padding:30px 18px}
-    .wf-fit{height:auto!important}
-    .wf-stage{width:auto;height:auto;transform:none!important;display:flex;flex-direction:column;align-items:center}
-    .wf-lines{display:none}
-    .wf-stage>.wf-card,.wf-stage>.wf-out{position:relative;left:auto;top:auto;width:min(100%,340px);height:auto}
-    .wf-stage>.wf-card+.wf-card,.wf-stage>.wf-card+.wf-out{margin-top:26px}
-    .wf-stage>.wf-card+.wf-card::before,.wf-stage>.wf-card+.wf-out::before{position:absolute;content:"";position:absolute;left:50%;top:-26px;height:26px;width:1px;background:rgba(198,241,109,.4)}
-    .wf-stage>.wf-out+.wf-out{margin-top:14px}
-    .wf-stage>.wf-out+.wf-out::before{content:"";position:absolute;left:50%;width:1px;background:rgba(198,241,109,.4);height:14px;top:-14px}
+    .wf{padding:24px 0 14px}
+    .wf-fit{display:flex;height:auto!important;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scrollbar-width:none}
+    .wf-fit::-webkit-scrollbar{display:none}
+    /* margin = setengah lebar layar dikurangi setengah kolom tepi, agar kolom pertama dan terakhir bisa tepat di tengah */
+    .wf-stage{flex:none;margin:0 max(0px,calc(50% - 110px));transform:none!important}
+    .wf-snap{position:absolute;top:0;width:1px;height:1px;scroll-snap-align:center}
+    .wf-dots{display:flex;justify-content:center;gap:2px;margin-top:10px}
+    .wf-dots button{width:32px;height:32px;display:grid;place-items:center;background:none;border:0;cursor:pointer;padding:0}
+    .wf-dots button::before{content:"";width:7px;height:7px;border-radius:99px;background:rgba(230,240,225,.28);transition:width .3s,background .3s}
+    .wf-dots button[aria-current="true"]::before{width:20px;background:var(--lime)}
+    .wf-dots button:focus-visible{outline:2px solid var(--lime);outline-offset:-4px;border-radius:8px}
   }
 
   /* ---------- TOOLS ---------- */
@@ -486,7 +525,6 @@
     html{scroll-behavior:auto}
     .path-flow{animation:none;stroke-dasharray:none;opacity:.4}
     .path-flow:not(.trail-1){display:none}
-    .rv{transform:none;transition:none}
     header.nav{transition:none}
     .btn{transition:none}
   }
@@ -1063,6 +1101,32 @@
   }
   fitWf(); window.addEventListener("resize", fitWf);
 
+  /* Mobile: titik snap di tengah tiap kolom alur + indikator yang bisa diketuk */
+  (function wfSnap(){
+    if (!wfFit || !wfStage) return;
+    var cols = [["Trigger", 110], ["Design to Code · Refine", 400], ["Router", 695], ["Output", 950]];
+    var dots = document.createElement("div");
+    dots.className = "wf-dots"; dots.setAttribute("role", "group"); dots.setAttribute("aria-label", "Workflow");
+    cols.forEach(function(c, i){
+      var m = document.createElement("span"); m.className = "wf-snap"; m.style.left = c[1] + "px"; wfStage.appendChild(m);
+      var b = document.createElement("button"); b.type = "button"; b.setAttribute("aria-label", c[0]);
+      b.addEventListener("click", function(){
+        wfFit.scrollTo({ left: wfStage.offsetLeft + c[1] - wfFit.clientWidth / 2, behavior: reduced ? "auto" : "smooth" });
+      });
+      dots.appendChild(b);
+    });
+    wfFit.parentNode.appendChild(dots);
+    var btns = dots.children;
+    function mark(){
+      var mid = wfFit.scrollLeft + wfFit.clientWidth / 2 - wfStage.offsetLeft, best = 0;
+      cols.forEach(function(c, i){ if (Math.abs(c[1] - mid) < Math.abs(cols[best][1] - mid)) best = i; });
+      for (var i = 0; i < btns.length; i++) btns[i].setAttribute("aria-current", String(i === best));
+    }
+    wfFit.addEventListener("scroll", mark, {passive: true});
+    window.addEventListener("resize", mark);
+    mark();
+  })();
+
   /* ---------- Timeline: langkah menyala saat sejajar dengan judul di kiri ---------- */
   var stepEls = Array.prototype.slice.call(document.querySelectorAll(".steps .step"));
   var stepHead = document.querySelector(".how-left h2");
@@ -1121,7 +1185,7 @@
   /* ---------- Grid dinamis: kolom sejajar rel, baris membagi tinggi section ---------- */
   var gridSecs = Array.prototype.slice.call(document.querySelectorAll("main > section"));
   function fitGrid(){
-    var vw = window.innerWidth, gut = Math.min(24, Math.max(8, vw * 0.018));
+    var gut = 0; // sama dengan --gut di CSS: rel menempel tepi layar saat < 1180px
     gridSecs.forEach(function(sec){
       var w = sec.clientWidth;
       var rail = Math.max(gut, w / 2 - 590);
@@ -1154,11 +1218,57 @@
     if(!tickingNav){ window.requestAnimationFrame(onScrollNav); tickingNav = true; }
   }, {passive:true});
 
-  /* ---------- Scroll reveal ---------- */
+  /* ---------- Scroll reveal ----------
+     Tiap elemen diamati sendiri; jeda bertingkat hanya antar elemen yang masuk layar bersamaan. */
+  document.querySelectorAll(".steps, .tools-grid").forEach(function(el){ el.classList.remove("rv"); });
+  document.querySelectorAll(".step, .tool, .foot-brand, .foot-col").forEach(function(el){ el.classList.add("rv"); });
+  document.querySelectorAll(".tool").forEach(function(el){ el.classList.add("rv-fade"); });
+  document.querySelectorAll(".wf-stage > .wf-card, .wf-stage > .wf-out").forEach(function(el, i){ el.style.setProperty("--d", (0.2 + i * 0.12) + "s"); });
+  document.querySelectorAll("#topnav .nav-side > *, #topnav .brand").forEach(function(el){
+    el.classList.add("nav-item");
+  });
+  Array.prototype.filter.call(document.querySelectorAll("#topnav .nav-item"), function(el){ return el.offsetParent; })
+    .forEach(function(el, i){ el.style.setProperty("--s", (i * 0.05) + "s"); });
+  // Bungkus teks sebelum .grey-line agar tiap baris judul bisa naik sendiri
+  document.querySelectorAll("h1.rv, h2.rv").forEach(function(h){
+    var grey = h.querySelector(".grey-line"); if (!grey) return;
+    var l1 = document.createElement("span"); l1.className = "h-l1";
+    while (h.firstChild && h.firstChild !== grey && h.firstChild.nodeName !== "BR") l1.appendChild(h.firstChild);
+    h.insertBefore(l1, h.firstChild);
+    // Spasi di ujung inline-block hilang, jadi dipindah ke luar pembungkus
+    var last = l1.lastChild;
+    if (last && last.nodeType === 3 && /\s$/.test(last.nodeValue)){
+      last.nodeValue = last.nodeValue.replace(/\s+$/, "");
+      h.insertBefore(document.createTextNode(" "), l1.nextSibling);
+    }
+  });
+  (function groupHeroDiagram(){
+    var svg = document.querySelector(".flow-wrap svg"); if (!svg) return;
+    var NS = "http://www.w3.org/2000/svg";
+    var wrap = function(cls, els, s){
+      var g = document.createElementNS(NS, "g"); g.setAttribute("class", cls); g.style.setProperty("--s", s + "s");
+      els[0].parentNode.insertBefore(g, els[0]); els.forEach(function(el){ g.appendChild(el); });
+    };
+    // Tiap node = kotak, tile, ikon, teks; 4 kiri lalu 4 kanan
+    var kids = Array.prototype.slice.call(svg.querySelector(".nodes").children);
+    for (var n = 0; n < kids.length; n += 4){
+      var i = n / 4;
+      wrap("hn", kids.slice(n, n + 4), i < 4 ? i * 0.08 : 1.45 + (i - 4) * 0.08);
+    }
+    wrap("hc", [".center-halo", ".center-box", ".center-name", ".center-role"].map(function(q){ return svg.querySelector(q); }), 0.8);
+    svg.querySelectorAll(".path-base").forEach(function(u, i){ u.style.setProperty("--s", (i < 4 ? 0.3 + i * 0.05 : 1.05 + (i - 4) * 0.05) + "s"); });
+    svg.querySelector(".path-flow").parentNode.classList.add("hd-trails");
+  })();
   var rvEls = document.querySelectorAll(".rv");
-  if ("IntersectionObserver" in window && !reduced){
+  if (document.documentElement.classList.contains("rv-on")){
     var io = new IntersectionObserver(function(entries){
-      entries.forEach(function(e){ if(e.isIntersecting){ e.target.classList.add("in"); io.unobserve(e.target); } });
+      entries.filter(function(e){ return e.isIntersecting; })
+        .sort(function(a, b){ return a.boundingClientRect.top - b.boundingClientRect.top || a.boundingClientRect.left - b.boundingClientRect.left; })
+        .forEach(function(e, k){
+          e.target.style.setProperty("--d", (k * 0.09) + "s");
+          e.target.classList.add("in");
+          io.unobserve(e.target);
+        });
     }, {threshold: 0.12, rootMargin: "0px 0px -6% 0px"});
     rvEls.forEach(function(el){ io.observe(el); });
   } else {
@@ -1220,6 +1330,15 @@
     pLabel.textContent = d.panelLabel; pText.textContent = d.panelText;
     pChips.innerHTML = d.chips.map(function(c){ return "<span>"+c+"</span>"; }).join("");
   }
+  // Putar ulang reveal isi tab (chip baru dari innerHTML sudah otomatis beranimasi)
+  function replayTab(){
+    var grid = document.querySelector(".about-grid");
+    if (!grid.classList.contains("in")) return;
+    grid.style.setProperty("--d", "-.22s");
+    grid.querySelectorAll(".tab-body>*, .panel-card").forEach(function(el){
+      el.style.animation = "none"; void el.offsetWidth; el.style.animation = "";
+    });
+  }
   var tabs = document.querySelectorAll(".tab");
   var kicker = document.getElementById("tabKicker"), title = document.getElementById("tabTitle"),
       text = document.getElementById("tabText"), pLabel = document.getElementById("panelLabel"),
@@ -1230,6 +1349,7 @@
       tab.setAttribute("aria-selected","true");
       curTab = parseInt(tab.getAttribute("data-tab"),10);
       renderTab();
+      replayTab();
     });
   });
 
