@@ -39,7 +39,7 @@
          itself, so no texture/WebGL failure can ever blank it. */
       .stage .photo-wrap{
         position:absolute;z-index:2;
-        left:50%;top:0;width:44%;height:100%;
+        left:59%;top:0;width:35%;height:100%;
         overflow:hidden;background:#181818;
       }
       .stage .photo-img{
@@ -52,7 +52,7 @@
          stays above the photo img just like in the scene drawing). */
       .stage .notch{
         position:absolute;z-index:5;
-        left:50%;top:89.4%;width:6.1%;height:10.6%;
+        left:59%;top:89.4%;width:6.1%;height:10.6%;
         background:#F2F942;
         display:flex;align-items:center;justify-content:center;
         color:#0A0A0A;font-family:"Gabarito",sans-serif;font-weight:700;
@@ -188,7 +188,7 @@
         var transitioning = false; // input lock while the wipe runs
         var loading = false;       // true while the loader covers the page
         var lastNav = 0;           // last navigation time (wheel cooldown)
-        var PX = TW * 0.50;        // photo left edge
+        var PX = TW * 0.59;        // photo left edge
         var RX = TW * 0.94;        // rail left edge
         /* The scene canvas IS the visible base layer in the DOM: the
            slide (minus the DOM photo above it) is plain 2D canvas, and
@@ -245,7 +245,7 @@
             var pw = RX - PX, ph = TH;
             var scale = Math.max(pw / src.width, ph / src.height) * 1.03;
             var dw = src.width * scale, dh = src.height * scale;
-            ctx.drawImage(src, PX + (pw - dw) * 0.5, (ph - dh) * 0.10, dw, dh);
+            ctx.drawImage(src, PX + (pw - dw) * 0.22, (ph - dh) * 0.10, dw, dh);
             if (colorPass && !colorImgOK) {
               ctx.globalCompositeOperation = 'color';
               ctx.fillStyle = '#B67B57';
@@ -257,11 +257,11 @@
 
           // yellow notch over photo bottom-left + arrow
           ctx.fillStyle = YELLOW;
-          ctx.fillRect(PX, TH * 0.894, TW * 0.561 - PX, TH * 0.106);
+          ctx.fillRect(PX, TH * 0.894, TW * 0.061, TH * 0.106);
           ctx.fillStyle = INK;
           ctx.font = '700 52px "Gabarito", sans-serif';
           ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-          ctx.fillText('→', TW * 0.530, TH * 0.952);
+          ctx.fillText('→', PX + TW * 0.030, TH * 0.952);
 
           drawRail('01', 'Agung Fitrah Wibowo  //  Move your pointer');
 
@@ -1385,7 +1385,7 @@
           var nth = port ? Math.max(1400, Math.min(2300, Math.round(1000 * innerHeight / innerWidth))) : 1125;
           if (port === PORT && ntw === TW && Math.abs(nth - TH) <= 40) return false;
           PORT = port; TW = ntw; TH = nth;
-          PX = port ? 0 : TW * 0.5; RX = port ? TW : TW * 0.94;
+          PX = port ? 0 : TW * 0.59; RX = port ? TW : TW * 0.94;
           sceneCanvas.width = TW; sceneCanvas.height = TH;
           colCanvas.width = TW; colCanvas.height = TH;
           stage.classList.toggle('portrait', port);
@@ -1887,7 +1887,7 @@
           var dw = iw * scale, dh = ih * scale;
           photoImg.style.width = dw + 'px';
           photoImg.style.height = dh + 'px';
-          photoImg.style.left = ((pw - dw) * 0.5) + 'px';
+          photoImg.style.left = ((pw - dw) * 0.22) + 'px';
           photoImg.style.top = ((ph - dh) * 0.10) + 'px';
         }
 
@@ -1925,7 +1925,7 @@
            area klik dan hover dicatat di sini; "dom" = sudah ditangani elemen notch. */
         var LINKS = [
           [ { x0: 0.20, y0: 0.915, x1: 0.30, y1: 0.965, label: 'See work', href: '../' },
-            { x0: 0.50, y0: 0.894, x1: 0.561, y1: 1.0, label: 'Next', dom: true } ],
+            { x0: 0.59, y0: 0.894, x1: 0.651, y1: 1.0, label: 'Next', dom: true } ],
           [ { x0: 0.02, y0: 0.935, x1: 0.19, y1: 1.0, label: 'Open', href: '../' },
             { x0: 0.84, y0: 0.93, x1: 1.0, y1: 1.0, label: 'Next', dom: true } ],
           [ { x0: 0.04, y0: 0.94, x1: 0.15, y1: 0.99, label: 'Open', href: '../' },
