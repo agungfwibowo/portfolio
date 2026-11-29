@@ -9,7 +9,7 @@
     <title>Liquid · Agung Fitrah Wibowo</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=JetBrains+Mono:wght@400;500&family=Gabarito:wght@400..900&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Barlow+Condensed:wght@700;800&family=JetBrains+Mono:wght@400;500&family=Gabarito:wght@400..900&display=swap" rel="stylesheet" />
     <style>
       *{box-sizing:border-box;}
       html,body{margin:0;padding:0;height:100%;}
@@ -29,6 +29,8 @@
         background:#000;
       }
       .stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;}
+      /* Layar tegak (HP): panggung memenuhi jendela, tinggi kanvas mengikuti rasio layar */
+      .stage.portrait{width:100vw;height:100vh;height:100dvh;aspect-ratio:auto;}
       /* Base slide layer: a plain visible 2D canvas (yellow panel,
          headline, rail). It never depends on WebGL. */
       .stage .base-canvas{z-index:1;}
@@ -55,11 +57,15 @@
         display:flex;align-items:center;justify-content:center;
         color:#0A0A0A;font-family:"Gabarito",sans-serif;font-weight:700;
         font-size:clamp(10px, 2.6vw, 30px);line-height:1;
-        cursor:pointer;user-select:none;
+        cursor:none;user-select:none;
       }
       /* Slide 2: full-bleed canvas image, so the DOM photo hides and the
          notch becomes an invisible hit area over "NEXT" in the orange bar. */
-      .stage[data-slide="2"] .photo-wrap{display:none;}
+      .stage[data-slide="2"] .photo-wrap,
+      .stage[data-slide="3"] .photo-wrap,
+      .stage[data-slide="4"] .photo-wrap{display:none;}
+      .stage[data-slide="4"] .notch{left:92%;top:89%;width:7%;height:8%;background:transparent;color:transparent;}
+      .stage[data-slide="3"] .notch{left:90.5%;top:84%;width:7%;height:12%;background:transparent;color:transparent;}
       .stage[data-slide="2"] .notch{left:84%;top:93%;width:16%;height:7%;background:transparent;color:transparent;}
       .stage .notch-back{display:none;}
       /* Pindah slide: warna slide lama menutup panggung (lensa tetap di atasnya),
@@ -76,7 +82,48 @@
       }
       /* WebGL lens overlay: transparent outside the blob. */
       .stage .gl-canvas{z-index:6;pointer-events:none;}
+      /* Kursor kustom di atas tautan: lensa mengecil, lalu lingkaran berlabel muncul.
+         Posisi lewat properti translate, ukuran lewat scale, jadi keduanya tidak saling timpa. */
+      .stage .cursor{
+        position:absolute;left:0;top:0;z-index:7;width:72px;height:72px;margin:-36px 0 0 -36px;
+        border-radius:50%;background:#0A0A0A;color:#FFFFFF;
+        display:grid;place-items:center;pointer-events:none;
+        font:700 13px/1 "Gabarito",sans-serif;letter-spacing:.02em;
+        opacity:0;scale:.35;
+        transition:opacity .3s ease, scale .3s cubic-bezier(.2,.8,.2,1);
+        will-change:translate,scale;
+      }
+      .stage .cursor.on{opacity:1;scale:1;}
+      .stage:not([data-slide="1"]) .cursor{background:#FFFFFF;color:#0A0A0A;}
+      @media (prefers-reduced-motion:reduce){.stage .cursor{transition:opacity .01s}}
       .stage.no-webgl{cursor:auto;}
+      /* Loader: "LIQUID" terisi cairan kuning sesuai progres, lalu banjir dan menyusut jadi lensa */
+      .loader{position:fixed;inset:0;z-index:100;background:#0A0A0A;color:#FFFFFF;overflow:hidden;touch-action:none;
+        font-family:"Gabarito",system-ui,sans-serif;transition:color .35s ease;}
+      .loader.flooded{color:#0A0A0A;}
+      .ld-flood{position:absolute;inset:0;background:#F2F949;clip-path:circle(0px at 50% 50%);}
+      .ld-inner{position:absolute;inset:0;transition:opacity .22s ease;}
+      .loader.solid .ld-inner{opacity:0;}
+      .ld-top{position:absolute;left:clamp(18px,3vw,48px);right:clamp(18px,3vw,48px);top:clamp(16px,3vh,36px);
+        display:flex;justify-content:space-between;align-items:center;font-weight:500;font-size:clamp(11px,1.1vw,15px);letter-spacing:.14em;text-transform:uppercase;opacity:.7;}
+      .ld-top b{font-weight:900;font-size:1.9em;letter-spacing:0;font-style:normal;}
+      .ld-word{position:absolute;left:50%;top:50%;width:min(94vw,1500px);height:auto;transform:translate(-50%,-56%);overflow:visible;opacity:0;transition:opacity .5s ease;}
+      .loader.ready .ld-word{opacity:1;}
+      .ld-t{font:900 250px "Gabarito","Arial Black",sans-serif;}
+      .ld-outline{fill:none;stroke:rgba(255,255,255,.32);stroke-width:1.6;transition:stroke .35s ease;}
+      .loader.flooded .ld-outline{stroke:rgba(10,10,10,.4);}
+      .ld-wave{animation:ld-wave 2.8s linear infinite;}
+      .ld-wave.w1{animation-duration:4.4s;animation-direction:reverse;}
+      @keyframes ld-wave{to{transform:translateX(-1000px);}}
+      .ld-count{position:absolute;left:clamp(18px,3vw,48px);bottom:clamp(14px,3.4vh,44px);display:flex;align-items:flex-start;
+        font-weight:900;font-size:clamp(76px,14vw,210px);line-height:.8;letter-spacing:-.05em;font-variant-numeric:tabular-nums;}
+      .ld-count i{font-style:normal;font-size:.28em;letter-spacing:0;margin:.2em 0 0 .08em;opacity:.7;}
+      .ld-status{position:absolute;right:clamp(18px,3vw,48px);bottom:clamp(20px,4.6vh,56px);font-weight:500;font-size:clamp(11px,1.1vw,15px);
+        letter-spacing:.18em;text-transform:uppercase;opacity:.75;}
+      .ld-bar{position:absolute;left:0;right:0;bottom:0;height:3px;background:rgba(255,255,255,.12);}
+      .ld-bar span{display:block;height:100%;background:#F2F949;transform-origin:0 50%;transform:scaleX(0);}
+      @media (max-width:700px){.ld-word{width:97vw;}.ld-status{display:none;}}
+      @media (prefers-reduced-motion:reduce){.ld-wave{animation:none;}}
       .sr-only{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0;}
     </style>
   </head>
@@ -84,6 +131,9 @@
     <h1 class="sr-only">Agung Fitrah Wibowo — Build Your Website</h1>
     <p class="sr-only">Slide interaktif: panel kuning bertuliskan Build Your Website di samping foto hitam-putih Agung Fitrah Wibowo, front-end developer. Sebuah lensa kaca cair mengikuti pointer, memperbesar teks dan foto di belakangnya, dan menampilkan foto itu berwarna. Front-end developer. From Figma to clean code. See my work.</p>
     <p class="sr-only">Slide 2, Design to Code: Figma to front-end. Pixel-perfect, responsive. React, Vue, Laravel. See selected work. Navigasi: gulir, geser, tombol panah, atau klik Next di kanan bawah.</p>
+    <a class="sr-only" href="../">Lihat karya di situs utama</a>
+    <p class="sr-only">Slide 3, Pixels in Motion: Interfaces, motion, and things in between. Selected work.</p>
+    <p class="sr-only">Slide 4, Let's work together: Open for new projects. Say hello. Start a project.</p>
     <div class="stage" id="stage" data-slide="1" role="img" aria-label="Slide Build Your Website: panel kuning, foto hitam-putih Agung Fitrah Wibowo, dan lensa kaca cair yang mengikuti pointer">
       <canvas class="base-canvas" id="baseCanvas" width="2000" height="1125"></canvas>
       <div class="photo-wrap" aria-hidden="true">
@@ -92,8 +142,28 @@
       <div class="notch-back" id="notchBack" aria-hidden="true" title="Slide berikutnya"></div>
       <div class="notch" id="notch" aria-hidden="true" title="Slide berikutnya"><span id="notchArrow">&rarr;</span></div>
       <div class="wipe" id="wipe" aria-hidden="true"></div>
+      <div class="cursor" id="cursor" aria-hidden="true"><span id="cursorLabel"></span></div>
     </div>
 
+    <div class="loader" id="loader" role="status" aria-live="polite" aria-label="Loading">
+      <div class="ld-flood" id="ldFlood"></div>
+      <div class="ld-inner">
+        <div class="ld-top"><b>//</b><span>Portfolio // Liquid Lens</span></div>
+        <svg class="ld-word" viewBox="0 0 1000 330" aria-hidden="true">
+          <defs><clipPath id="ldClip"><text class="ld-t" x="30" y="260" textLength="940" lengthAdjust="spacing">LIQUID</text></clipPath></defs>
+          <text class="ld-t ld-outline" x="30" y="260" textLength="940" lengthAdjust="spacing">LIQUID</text>
+          <g clip-path="url(#ldClip)">
+            <g id="ldLiquid" transform="translate(0 268)">
+              <path id="ldW2" class="ld-wave w2" fill="#CFD62F"/>
+              <path id="ldW1" class="ld-wave w1" fill="#F2F949"/>
+            </g>
+          </g>
+        </svg>
+        <div class="ld-count"><span id="ldNum">000</span><i>%</i></div>
+        <div class="ld-status" id="ldStatus">Loading typefaces</div>
+        <div class="ld-bar"><span id="ldBar"></span></div>
+      </div>
+    </div>
     <script type="module">
       import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
       window.THREE = THREE;
@@ -110,12 +180,13 @@
            Layout measured from the reference video frame (slide = 16:9):
            yellow panel 0–50%, photo 50–94%, black rail 94–100%,
            yellow notch over the photo's bottom-left corner with the arrow. */
-        var TW = 2000, TH = 1125;
+        var TW = 2000, TH = 1125, PORT = false;   // PORT: layar tegak (HP)
         var YELLOW = '#F2F942';
         var ORANGE = '#FF6A1A';
         var INK = '#0A0A0A';
         var currentSlide = 0;      // 0 = slide 1, 1 = slide 2 (Proses)
         var transitioning = false; // input lock while the wipe runs
+        var loading = false;       // true while the loader covers the page
         var lastNav = 0;           // last navigation time (wheel cooldown)
         var PX = TW * 0.50;        // photo left edge
         var RX = TW * 0.94;        // rail left edge
@@ -137,6 +208,7 @@
         colorImg.onload = function () { colorImgOK = true; if (booted) drawActive(); };
         colorImg.src = '../../assets/liquid-agung-color.webp';
         var headOff = 0; // geser judul saat masuk dari kiri (px kanvas)
+        var s2ScrTop = 0, LS3 = -8;
 
         function drawRail(num, label) {
           ctx.fillStyle = '#000000';
@@ -657,15 +729,35 @@
 
         function drawSlide2Photo() {
           if (slide2OK) {
-            var sc = Math.max(TW / slide2Img.width, TH / slide2Img.height);
-            var dw = slide2Img.width * sc, dh = slide2Img.height * sc;
-            var ox = (TW - dw) / 2, oy = (TH - dh) / 2;
-            ctx.drawImage(slide2Img, ox, oy, dw, dh);
+            var sc, dw, dh, ox, oy;
+            if (PORT) {
+              // portrait: the laptop screen fills ~78% of the width, centred a bit below the middle
+              var qx = SCREEN_Q.reduce(function (a, pt) { return a + pt[0] / 4; }, 0);
+              var qy = SCREEN_Q.reduce(function (a, pt) { return a + pt[1] / 4; }, 0);
+              sc = 0.78 * TW / (SCREEN_Q[1][0] - SCREEN_Q[0][0]);
+              dw = slide2Img.width * sc; dh = slide2Img.height * sc;
+              ox = TW / 2 - qx * sc; oy = TH * 0.58 - qy * sc;
+              s2ScrTop = oy + Math.min(SCREEN_Q[0][1], SCREEN_Q[1][1]) * sc;
+              ctx.drawImage(slide2Img, ox, oy, dw, dh);
+              [[oy, oy + 170, 1, 0], [oy + dh, oy + dh - 170, 1, 0]].forEach(function (e) {
+                var g = ctx.createLinearGradient(0, e[0], 0, e[1]);
+                g.addColorStop(0, 'rgba(5,5,5,1)'); g.addColorStop(1, 'rgba(5,5,5,0)');
+                ctx.fillStyle = g; ctx.fillRect(0, Math.min(e[0], e[1]), TW, 170);
+              });
+            } else {
+              sc = Math.max(TW / slide2Img.width, TH / slide2Img.height);
+              dw = slide2Img.width * sc; dh = slide2Img.height * sc;
+              ox = (TW - dw) / 2; oy = (TH - dh) / 2;
+              ctx.drawImage(slide2Img, ox, oy, dw, dh);
+            }
             var q = SCREEN_Q.map(function (pt) { return [ox + pt[0] * sc, oy + pt[1] * sc]; });
             // flat screen content first (design, or code for the lens pass)
             var main = ctx;
             ctx = scrCtx;
-            if (colorPass) drawCode(0, 0, SCR_W, SCR_H); else drawDesign(0, 0, SCR_W, SCR_H);
+            if (colorPass) {
+              if (PORT) { ctx.save(); ctx.scale(1 / 0.66, 1 / 0.66); drawCode(0, 0, SCR_W * 0.66, SCR_H * 0.66); ctx.restore(); }  // larger code on a small screen
+              else drawCode(0, 0, SCR_W, SCR_H);
+            } else drawDesign(0, 0, SCR_W, SCR_H);
             ctx = main;
             // grow the quad ~4 px so the green JPEG fringe is covered too
             ctx.fillStyle = '#050505'; quadPath(q, 5); ctx.fill();
@@ -785,6 +877,541 @@
           ctx.textAlign = 'left';
         }
 
+        /* ============ Slide 3: pixels in motion ============
+           Layout from "make it move" in the video: electric-blue panel, a huge
+           lowercase white headline crossing onto a grayscale photo, a small
+           caption with a link, and a blue arrow square at the photo's corner.
+           In the lens pass the headline turns into an outline, so the glass
+           reads like a wireframe view of the type. */
+        var BLUE = '#1236F5';
+        var slide3Img = new Image(), slide3OK = false;
+        slide3Img.onload = function () { slide3OK = true; if (booted && currentSlide === 2) drawActive(); };
+        slide3Img.src = '../../assets/liquid-slide3.webp';
+        /* Versi berwarna dari foto yang sama: tampil di dalam pita kaca. Kalau file
+           belum ada, foto hitam-putih diberi gradien warna sebagai pengganti. */
+        var slide3Col = new Image(), slide3ColOK = false;
+        slide3Col.onload = function () { slide3ColOK = true; if (booted && currentSlide === 2) drawActive(); };
+        slide3Col.src = '../../assets/liquid-slide3-color.webp';
+        var P3 = { x: TW * 0.42, y: TH * 0.12, w: TW * 0.555, h: TH * 0.84 };
+
+        function drawSlide3Photo() {
+          if (slide3OK) {
+            var src3 = (colorPass && slide3ColOK) ? slide3Col : slide3Img;
+            var sc = Math.max(P3.w / src3.width, P3.h / src3.height);
+            var dw = src3.width * sc, dh = src3.height * sc;
+            ctx.drawImage(src3, P3.x + (P3.w - dw) / 2, P3.y + (P3.h - dh) / 2, dw, dh);
+            if (colorPass && !slide3ColOK) {
+              var cg = ctx.createLinearGradient(P3.x, P3.y + P3.h, P3.x + P3.w, P3.y);
+              cg.addColorStop(0, '#12C8FF'); cg.addColorStop(0.5, '#FF3D81'); cg.addColorStop(1, '#FFB020');
+              ctx.globalCompositeOperation = 'color'; ctx.fillStyle = cg;
+              ctx.fillRect(P3.x, P3.y, P3.w, P3.h);
+              ctx.globalCompositeOperation = 'source-over';
+            }
+            return;
+          }
+          // placeholder: a spiral of grey rings where the photo goes
+          ctx.fillStyle = '#8c8c8c'; ctx.fillRect(P3.x, P3.y, P3.w, P3.h);
+          var cx = P3.x + P3.w * 0.52, cy = P3.y + P3.h * 0.5;
+          for (var i = 0; i < 18; i++) {
+            ctx.fillStyle = i % 2 ? '#d8d8d8' : '#4a4a4a';
+            ctx.beginPath();
+            ctx.ellipse(cx - i * 10, cy + i * 6, 430 - i * 22, 380 - i * 19, 0, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.font = '500 22px "Gabarito", sans-serif';
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText('assets/liquid-slide3.webp  ·  1760 × 1500', P3.x + P3.w / 2, P3.y + P3.h - 40);
+        }
+
+        /* Outline of the headline, built from its silhouette instead of strokeText:
+           the heavy variable font has overlapping contours and the tight letter
+           spacing makes glyphs overlap, so stroking paths draws stray inner lines.
+           Here the text is drawn filled, eroded by a few px, and the difference
+           (a clean edge band along the outer shape) is cached. */
+        var OUT3 = null;
+        function getOutline3(words, size, lh, fontFn, widest) {
+          var key = size + '|' + lh + '|' + LS3;
+          if (OUT3 && OUT3.key === key) return OUT3;
+          var R = 4, pad = 30;
+          var cw = Math.ceil(widest + pad * 2 + 20), by = Math.ceil(size * 0.95 + pad);
+          var ch = Math.ceil(by + lh * (words.length - 1) + size * 0.35 + pad);
+          function mk() { var c = document.createElement('canvas'); c.width = cw; c.height = ch; return c; }
+          var A = mk(), a = A.getContext('2d');
+          a.fillStyle = '#FFFFFF'; a.font = fontFn(size); a.textBaseline = 'alphabetic';
+          try { a.letterSpacing = LS3 + 'px'; } catch (e) {}
+          for (var j = 0; j < words.length; j++) a.fillText(words[j], pad, by + lh * j);
+          var C = mk(), c = C.getContext('2d');          // complement of the text
+          c.fillStyle = '#FFFFFF'; c.fillRect(0, 0, cw, ch);
+          c.globalCompositeOperation = 'destination-out'; c.drawImage(A, 0, 0);
+          var D = mk(), d = D.getContext('2d');          // complement grown by R = text shrunk by R
+          for (var k = 0; k < 16; k++) {
+            var ang = k / 16 * Math.PI * 2;
+            d.drawImage(C, Math.cos(ang) * R, Math.sin(ang) * R);
+          }
+          var O = mk(), o = O.getContext('2d');          // text minus shrunk text = edge band
+          o.drawImage(A, 0, 0);
+          o.globalCompositeOperation = 'destination-in'; o.drawImage(D, 0, 0);
+          OUT3 = { key: key, canvas: O, pad: pad, by: by };
+          return OUT3;
+        }
+
+        function drawScene3() {
+          LS3 = -8;
+          ctx.fillStyle = BLUE; ctx.fillRect(0, 0, TW, TH);
+
+          // photo wipes in from the bottom
+          var kp = rv(150, 950);
+          ctx.save();
+          ctx.beginPath(); ctx.rect(P3.x, P3.y + P3.h * (1 - kp), P3.w, P3.h * kp); ctx.clip();
+          drawSlide3Photo();
+          ctx.restore();
+
+          // arrow square on the photo corner
+          var ks = rv(900, 450);
+          var sqx = TW * 0.905, sqy = TH * 0.84, sqw = TW * 0.07, sqh = TH * 0.12;
+          ctx.save();
+          ctx.translate(sqx + sqw / 2, sqy + sqh / 2); ctx.scale(0.4 + 0.6 * ks, 0.4 + 0.6 * ks);
+          ctx.globalAlpha = ks;
+          ctx.fillStyle = BLUE; ctx.fillRect(-sqw / 2, -sqh / 2, sqw, sqh);
+          ctx.fillStyle = '#FFFFFF'; ctx.font = '700 58px "Gabarito", sans-serif';
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText('→', 0, 4);
+          ctx.restore();
+
+          // top row
+          var L = 56;
+          ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+          ctx.fillStyle = '#FFFFFF'; ctx.font = '900 46px "Gabarito", sans-serif';
+          ctx.fillText('//', L, 50);
+          ctx.font = '500 21px "Gabarito", sans-serif';
+          ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.fillText('03', L, 130);
+          ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(255,255,255,0.6)';
+          ctx.fillText('Move your pointer.', TW / 2, 46);
+          ctx.textAlign = 'right';
+          var rb = 'Liquid Lens', wb = ctx.measureText(rb).width;
+          ctx.fillStyle = '#FFFFFF'; ctx.fillText(rb, TW - L, 46);
+          ctx.fillStyle = 'rgba(255,255,255,0.6)'; ctx.fillText('Portfolio // ', TW - L - wb, 46);
+
+          // headline: lowercase, very heavy, crossing onto the photo
+          var hWords = ['pixels', 'in motion'], hSize = 230;
+          var hFont = function (z) { return '900 ' + z + 'px "Gabarito", "Arial Black", sans-serif'; };
+          ctx.font = hFont(hSize);
+          try { ctx.letterSpacing = '-8px'; } catch (e) {}
+          var hw = ctx.measureText(hWords[1]).width;
+          if (hw > TW * 0.62) { hSize = Math.floor(hSize * TW * 0.62 / hw); ctx.font = hFont(hSize); }
+          var lh = Math.round(hSize * 0.88), hy2 = TH * 0.84, hx = TW * 0.045;
+          ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+          var o3 = getOutline3(hWords, hSize, lh, hFont, hw);
+          var oy = hy2 - lh * (hWords.length - 1) - o3.by;
+          if (colorPass) {
+            // inside the lens the headline is only its outline, like a wireframe
+            ctx.drawImage(o3.canvas, hx + headOff - o3.pad, oy);
+          } else {
+            if (headOff < -1) {                  // outline ghost trailing the sliding headline
+              ctx.globalAlpha = 0.9;
+              ctx.drawImage(o3.canvas, hx + headOff * 0.45 - o3.pad, oy);
+              ctx.globalAlpha = 1;
+            }
+            ctx.fillStyle = '#FFFFFF';
+            for (var j = 0; j < hWords.length; j++) {
+              ctx.fillText(hWords[j], hx + headOff, hy2 - lh * (hWords.length - 1 - j));
+            }
+          }
+          try { ctx.letterSpacing = '0px'; } catch (e) {}
+
+          // caption + link
+          ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = '#FFFFFF';
+          ctx.font = '700 26px "Gabarito", sans-serif';
+          ctx.fillText('Interfaces, motion, and things in between.', hx, TH * 0.925);
+          ctx.font = '500 24px "Gabarito", sans-serif';
+          ctx.fillText('Selected work', hx, TH * 0.968);
+          var lw3 = ctx.measureText('Selected work').width;
+          ctx.fillRect(hx, TH * 0.968 + 6, lw3, 2);
+        }
+
+        /* ============ Slide 4: closing, "Let's work together" ============
+           Layout from "Quiet Space" in the video: one full-bleed photo with a
+           large light serif headline in the middle, a short line under it, a
+           small cream pill button at the bottom centre and an arrow bottom
+           right. The lens here is the calmest of the four: almost clear glass. */
+        var CREAM = '#F4EDE2';
+        var slide4Img = new Image(), slide4OK = false;
+        slide4Img.onload = function () { slide4OK = true; if (booted && currentSlide === 3) drawActive(); };
+        slide4Img.src = '../../assets/liquid-slide4.webp';
+        // layar tegak memakai foto tegak dari adegan yang sama (lebih tajam daripada memotong foto lebar)
+        var slide4P = new Image(), slide4POK = false;
+        slide4P.onload = function () { slide4POK = true; if (booted && currentSlide === 3) drawActive(); };
+        slide4P.src = '../../assets/liquid-slide4-mobile.webp';
+
+        function drawSlide4Photo(zoom) {
+          ctx.save();
+          ctx.translate(TW / 2, TH / 2); ctx.scale(zoom, zoom); ctx.translate(-TW / 2, -TH / 2);
+          var useP = PORT && slide4POK, im4 = useP ? slide4P : slide4Img;
+          if (useP || slide4OK) {
+            var sc = Math.max(TW / im4.width, TH / im4.height);
+            var dw = im4.width * sc, dh = im4.height * sc;
+            ctx.drawImage(im4, (TW - dw) * (useP ? 0.5 : (PORT ? 0.0 : 0.5)), (TH - dh) / 2, dw, dh);
+          } else {
+            var g = ctx.createLinearGradient(0, 0, 0, TH);
+            g.addColorStop(0, '#6b5646'); g.addColorStop(0.55, '#3e4a45'); g.addColorStop(1, '#1d3a3d');
+            ctx.fillStyle = g; ctx.fillRect(0, 0, TW, TH);
+            ctx.fillStyle = 'rgba(0,0,0,0.22)';
+            for (var i = 0; i < 4; i++) {            // soft arches where the photo goes
+              var ax = TW * (0.14 + i * 0.24);
+              ctx.beginPath(); ctx.moveTo(ax - 150, TH * 0.62); ctx.lineTo(ax - 150, TH * 0.3);
+              ctx.arc(ax, TH * 0.3, 150, Math.PI, 0); ctx.lineTo(ax + 150, TH * 0.62); ctx.closePath(); ctx.fill();
+            }
+            ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.font = '500 22px "Gabarito", sans-serif';
+            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillText('assets/liquid-slide4.webp  ·  1920 × 1080', TW / 2, TH * 0.78);
+          }
+          ctx.restore();
+        }
+
+        function drawScene4() {
+          var kz = rv(0, 1800);
+          drawSlide4Photo(1.08 - 0.08 * kz);
+          // outside the glass the photo is nearly monochrome; the two drops show it in full colour
+          if (!colorPass) {
+            ctx.save();
+            ctx.globalCompositeOperation = 'saturation'; ctx.globalAlpha = 0.88; ctx.fillStyle = '#000000';
+            ctx.fillRect(0, 0, TW, TH);
+            ctx.restore();
+          }
+          // the room is bright, so shade it evenly and a bit more in the middle where the type sits
+          ctx.fillStyle = 'rgba(16,20,18,0.36)'; ctx.fillRect(0, 0, TW, TH);
+          var vg = ctx.createRadialGradient(TW / 2, TH * 0.5, TW * 0.08, TW / 2, TH * 0.5, TW * 0.6);
+          vg.addColorStop(0, 'rgba(10,14,12,0.34)'); vg.addColorStop(1, 'rgba(10,14,12,0)');
+          ctx.fillStyle = vg; ctx.fillRect(0, 0, TW, TH);
+
+          // top row
+          var L = 56;
+          ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+          ctx.fillStyle = '#FFFFFF'; ctx.font = '900 46px "Gabarito", sans-serif';
+          ctx.fillText('//', L, 50);
+          ctx.font = '500 21px "Gabarito", sans-serif';
+          ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.fillText('04', L, 130);
+          ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(255,255,255,0.65)';
+          ctx.fillText('Move your pointer.', TW / 2, 46);
+          ctx.textAlign = 'right';
+          var rb = 'Liquid Lens', wb = ctx.measureText(rb).width;
+          ctx.fillStyle = '#FFFFFF'; ctx.fillText(rb, TW - L, 46);
+          ctx.fillStyle = 'rgba(255,255,255,0.65)'; ctx.fillText('Portfolio // ', TW - L - wb, 46);
+
+          // headline: light serif, rises and fades in
+          var k = rv(350, 1100);
+          ctx.save(); ctx.globalAlpha = k; ctx.translate(0, (1 - k) * 36);
+          var hs = 168;
+          ctx.font = '500 ' + hs + 'px "Cormorant Garamond", Georgia, serif';
+          var hw = ctx.measureText("Let's work together").width;
+          if (hw > TW * 0.8) { hs = Math.floor(hs * TW * 0.8 / hw); ctx.font = '500 ' + hs + 'px "Cormorant Garamond", Georgia, serif'; }
+          ctx.fillStyle = CREAM; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+          ctx.fillText("Let's work together", TW / 2, TH * 0.47);
+          ctx.restore();
+
+          k = rv(850, 800);
+          ctx.save(); ctx.globalAlpha = k; ctx.translate(0, (1 - k) * 18);
+          ctx.fillStyle = 'rgba(244,237,226,0.9)'; ctx.font = '500 30px "Gabarito", sans-serif';
+          ctx.textAlign = 'center'; ctx.fillText('Open for new projects. Say hello.', TW / 2, TH * 0.55);
+          ctx.restore();
+
+          // pill button
+          k = rv(1200, 700);
+          ctx.save(); ctx.globalAlpha = k;
+          ctx.translate(TW / 2, TH * 0.94); ctx.scale(0.88 + 0.12 * k, 0.88 + 0.12 * k);
+          ctx.fillStyle = CREAM; rrect(-150, -31, 300, 62, 31); ctx.fill();
+          ctx.fillStyle = '#1B1B1F'; ctx.font = '700 17px "Gabarito", sans-serif';
+          try { ctx.letterSpacing = '2.5px'; } catch (e) {}
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText('START A PROJECT', 0, 2);
+          try { ctx.letterSpacing = '0px'; } catch (e) {}
+          ctx.restore();
+
+          // arrow
+          k = rv(1400, 600);
+          ctx.save(); ctx.globalAlpha = k;
+          ctx.fillStyle = '#FFFFFF'; ctx.font = '500 52px "Gabarito", sans-serif';
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText('→', TW * 0.955, TH * 0.94);
+          ctx.restore();
+        }
+
+        /* ============ Layout tegak (HP) ============
+           Di layar tegak panggung memenuhi seluruh jendela: lebar kanvas 1000 dan
+           tinggi mengikuti rasio layar. Tiap slide punya tata letak sendiri (…P),
+           sedangkan efek lensa, reveal, kursor, dan transisi dipakai bersama. */
+        var HINT_P = 'Touch and drag.';
+        /* Layar tegak: foto hanya menampilkan kacamata sampai ujung hidung (pecahan dari foto 1100×1400).
+           Tinggi pita = lebar kanvas × tinggi/lebar potongan = 1000 × 460/800 = 575. */
+        var CROP1 = { fx: 0.02, fy: 0.107, fw: 0.727, fh: 0.329 };
+        var BAND1 = 575;
+        function topRowP(num, dark) {
+          var L = 44, c1 = dark ? INK : '#FFFFFF', c2 = dark ? 'rgba(15,18,4,0.55)' : 'rgba(255,255,255,0.65)';
+          ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+          ctx.fillStyle = c1; ctx.font = '900 42px "Gabarito", sans-serif'; ctx.fillText('//', L, 62);
+          ctx.font = '500 26px "Gabarito", sans-serif'; ctx.fillStyle = c2; ctx.fillText(num, L, 122);
+          ctx.textAlign = 'center'; ctx.fillText(HINT_P, TW / 2, 62);
+          ctx.textAlign = 'right';
+          var rb = 'Liquid Lens', wb = ctx.measureText(rb).width;
+          ctx.fillStyle = c1; ctx.fillText(rb, TW - L, 62);
+          ctx.fillStyle = c2; ctx.fillText('Portfolio // ', TW - L - wb, 62);
+        }
+
+        // slide 1: yellow panel with the headline on top, the photo across the lower half
+        function drawScene1P(img) {
+          var ph = BAND1, py = TH - ph, cx = TW / 2;
+          ctx.fillStyle = YELLOW; ctx.fillRect(0, 0, TW, TH);
+          ctx.save();
+          ctx.beginPath(); ctx.rect(0, py, TW, ph); ctx.clip();
+          ctx.fillStyle = '#181818'; ctx.fillRect(0, py, TW, ph);
+          var src = (colorPass && colorImgOK) ? colorImg : img;
+          if (src && src.width) {
+            ctx.drawImage(src, CROP1.fx * src.width, CROP1.fy * src.height, CROP1.fw * src.width, CROP1.fh * src.height, 0, py, TW, ph);
+            if (colorPass && !colorImgOK) {
+              ctx.globalCompositeOperation = 'color'; ctx.fillStyle = '#B67B57';
+              ctx.fillRect(0, py, TW, ph); ctx.globalCompositeOperation = 'source-over';
+            }
+          }
+          ctx.restore();
+          var ns = TW * 0.18;                       // yellow notch with the arrow, bottom-left of the photo
+          ctx.fillStyle = YELLOW; ctx.fillRect(0, TH - ns, ns, ns);
+          ctx.fillStyle = INK; ctx.font = '700 60px "Gabarito", sans-serif';
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('→', ns / 2, TH - ns / 2 + 3);
+          topRowP('01', true);
+
+          var hWords = ['BUILD', 'YOUR', 'WEBSITE'], hSize = 250;
+          var hFont = function (z) { return '900 ' + z + 'px "Gabarito", "Arial Black", sans-serif'; };
+          ctx.font = hFont(hSize);
+          try { ctx.letterSpacing = '-4px'; } catch (e) {}
+          for (var hi = 0; hi < hWords.length; hi++) {
+            var hw = ctx.measureText(hWords[hi]).width;
+            if (hw > TW - 110) { hSize = Math.floor(hSize * (TW - 110) / hw); ctx.font = hFont(hSize); }
+          }
+          var lh = Math.round(hSize * 0.9), capH = hSize * 0.72;
+          var top = 150, bottom = py - 215;
+          var y0 = (top + bottom) / 2 - (lh * 2 + capH) / 2 + capH;
+          ctx.save();
+          ctx.beginPath(); ctx.rect(0, 0, TW, py); ctx.clip();
+          ctx.translate(headOff, 0);
+          ctx.fillStyle = INK; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+          for (var hj = 0; hj < hWords.length; hj++) ctx.fillText(hWords[hj], cx, y0 + lh * hj);
+          ctx.restore();
+          try { ctx.letterSpacing = '0px'; } catch (e) {}
+          ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = INK;
+          ctx.font = '700 34px "Gabarito", sans-serif';
+          ctx.fillText('Front-end developer.', cx, py - 150);
+          ctx.fillText('From Figma to clean code.', cx, py - 108);
+          ctx.font = '500 32px "Gabarito", sans-serif';
+          ctx.fillText('See my work', cx, py - 44);
+          var lw = ctx.measureText('See my work').width;
+          ctx.fillRect(cx - lw / 2, py - 44 + 8, lw, 2.5);
+        }
+
+        // slide 2: orange headline above the laptop, the bar with the two links at the bottom
+        function drawScene2P() {
+          ctx.fillStyle = '#050505'; ctx.fillRect(0, 0, TW, TH);
+          drawSlide2Photo();
+          var shade = ctx.createLinearGradient(0, 0, 0, TH * 0.5);
+          shade.addColorStop(0, 'rgba(0,0,0,0.7)'); shade.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = shade; ctx.fillRect(0, 0, TW, TH * 0.5);
+          topRowP('02', false);
+
+          var hWords = ['DESIGN', 'TO CODE'], hSize = 330;
+          var hFont = function (z) { return '800 ' + z + 'px "Barlow Condensed", "Arial Narrow", sans-serif'; };
+          ctx.font = hFont(hSize);
+          for (var hi = 0; hi < hWords.length; hi++) {
+            var hw = ctx.measureText(hWords[hi]).width;
+            if (hw > TW - 110) { hSize = Math.floor(hSize * (TW - 110) / hw); ctx.font = hFont(hSize); }
+          }
+          var lh = Math.round(hSize * 0.8), capH = hSize * 0.72;
+          var yTop = 170, yBot = Math.max(s2ScrTop - 120, yTop + capH + lh);
+          var y1 = (yTop + yBot) / 2 - (capH + lh) / 2 + capH, L = 56;
+          ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+          ctx.save();
+          ctx.beginPath(); ctx.rect(0, 0, TW, TH); ctx.clip();
+          if (headOff < -1) {
+            ctx.strokeStyle = ORANGE2; ctx.lineWidth = 3;
+            for (var hk = 0; hk < hWords.length; hk++) ctx.strokeText(hWords[hk], L - 6 + headOff * 0.45, y1 + lh * hk);
+          }
+          ctx.fillStyle = ORANGE2;
+          for (var hj = 0; hj < hWords.length; hj++) ctx.fillText(hWords[hj], L - 6 + headOff, y1 + lh * hj);
+          ctx.restore();
+
+          var by = TH * 0.94;
+          ctx.font = '500 28px "Gabarito", sans-serif'; ctx.fillStyle = 'rgba(255,255,255,0.7)';
+          try { ctx.letterSpacing = '1px'; } catch (e) {}
+          var sub = ['FIGMA TO FRONT-END.', 'PIXEL-PERFECT, RESPONSIVE.', 'REACT · VUE · LARAVEL.'];
+          for (var si = 0; si < sub.length; si++) ctx.fillText(sub[si], L, by - 190 + si * 40);
+          try { ctx.letterSpacing = '0px'; } catch (e) {}
+          drawMoire(TW * 0.62, by - 215, TW * 0.31, 150);
+
+          ctx.fillStyle = ORANGE2; ctx.fillRect(0, by, TW, TH - by);
+          ctx.fillStyle = '#0A0A0A'; ctx.font = '700 50px "Barlow Condensed", "Arial Narrow", sans-serif';
+          ctx.textBaseline = 'middle';
+          ctx.textAlign = 'left'; ctx.fillText('SEE WORK', L, by + (TH - by) / 2 + 3);
+          ctx.textAlign = 'right'; ctx.fillText('NEXT  →', TW - L, by + (TH - by) / 2 + 3);
+          ctx.textAlign = 'left';
+        }
+
+        // slide 3: photo near the top, the headline across its lower edge
+        function drawScene3P() {
+          ctx.fillStyle = BLUE; ctx.fillRect(0, 0, TW, TH);
+          var kp = rv(150, 950);
+          ctx.save();
+          ctx.beginPath(); ctx.rect(P3.x, P3.y + P3.h * (1 - kp), P3.w, P3.h * kp); ctx.clip();
+          drawSlide3Photo();
+          ctx.restore();
+          var ks = rv(900, 450), s = TW * 0.13;
+          ctx.save();
+          ctx.translate(P3.x + P3.w - s / 2, P3.y + P3.h - s / 2); ctx.scale(0.4 + 0.6 * ks, 0.4 + 0.6 * ks);
+          ctx.globalAlpha = ks;
+          ctx.fillStyle = BLUE; ctx.fillRect(-s / 2, -s / 2, s, s);
+          ctx.fillStyle = '#FFFFFF'; ctx.font = '700 56px "Gabarito", sans-serif';
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('→', 0, 4);
+          ctx.restore();
+          topRowP('03', false);
+
+          var hWords = ['pixels', 'in motion'], hSize = 200;
+          var hFont = function (z) { return '900 ' + z + 'px "Gabarito", "Arial Black", sans-serif'; };
+          LS3 = -5;
+          ctx.font = hFont(hSize);
+          try { ctx.letterSpacing = LS3 + 'px'; } catch (e) {}
+          var hw = ctx.measureText(hWords[1]).width;
+          if (hw > TW * 0.88) { hSize = Math.floor(hSize * TW * 0.88 / hw); ctx.font = hFont(hSize); hw = ctx.measureText(hWords[1]).width; }
+          var lh = Math.round(hSize * 0.88), hy2 = TH * 0.76, hx = TW * 0.06;
+          ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+          var o3 = getOutline3(hWords, hSize, lh, hFont, hw);
+          var oy = hy2 - lh * (hWords.length - 1) - o3.by;
+          if (colorPass) {
+            ctx.drawImage(o3.canvas, hx + headOff - o3.pad, oy);
+          } else {
+            if (headOff < -1) {
+              ctx.globalAlpha = 0.9; ctx.drawImage(o3.canvas, hx + headOff * 0.45 - o3.pad, oy); ctx.globalAlpha = 1;
+            }
+            ctx.fillStyle = '#FFFFFF';
+            for (var j = 0; j < hWords.length; j++) ctx.fillText(hWords[j], hx + headOff, hy2 - lh * (hWords.length - 1 - j));
+          }
+          try { ctx.letterSpacing = '0px'; } catch (e) {}
+          ctx.fillStyle = '#FFFFFF'; ctx.textAlign = 'left';
+          ctx.font = '700 32px "Gabarito", sans-serif';
+          ctx.fillText('Interfaces, motion,', hx, TH * 0.845);
+          ctx.fillText('and things in between.', hx, TH * 0.845 + 42);
+          ctx.font = '500 32px "Gabarito", sans-serif';
+          ctx.fillText('Selected work', hx, TH * 0.915);
+          ctx.fillRect(hx, TH * 0.915 + 8, ctx.measureText('Selected work').width, 2.5);
+        }
+
+        // slide 4: full-bleed photo, the headline stacked in three lines
+        function drawScene4P() {
+          var kz = rv(0, 1800);
+          drawSlide4Photo(1.08 - 0.08 * kz);
+          if (!colorPass) {
+            ctx.save();
+            ctx.globalCompositeOperation = 'saturation'; ctx.globalAlpha = 0.88; ctx.fillStyle = '#000000';
+            ctx.fillRect(0, 0, TW, TH); ctx.restore();
+          }
+          ctx.fillStyle = 'rgba(16,20,18,0.42)'; ctx.fillRect(0, 0, TW, TH);
+          var vg = ctx.createRadialGradient(TW / 2, TH * 0.42, TW * 0.1, TW / 2, TH * 0.42, TW * 0.95);
+          vg.addColorStop(0, 'rgba(10,14,12,0.3)'); vg.addColorStop(1, 'rgba(10,14,12,0)');
+          ctx.fillStyle = vg; ctx.fillRect(0, 0, TW, TH);
+          topRowP('04', false);
+
+          var k = rv(350, 1100);
+          var words = ["Let's", 'work', 'together'], hs = 280;
+          var hf = function (z) { return '500 ' + z + 'px "Cormorant Garamond", Georgia, serif'; };
+          ctx.font = hf(hs);
+          var hw = ctx.measureText('together').width;
+          if (hw > TW * 0.84) { hs = Math.floor(hs * TW * 0.84 / hw); ctx.font = hf(hs); }
+          var lh = Math.round(hs * 0.92), capH = hs * 0.66, cy = TH * 0.47;
+          var y1 = cy - (capH + lh * 2) / 2 + capH;
+          ctx.save(); ctx.globalAlpha = k; ctx.translate(0, (1 - k) * 36);
+          ctx.fillStyle = CREAM; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+          for (var wi = 0; wi < 3; wi++) ctx.fillText(words[wi], TW / 2, y1 + lh * wi);
+          ctx.restore();
+
+          var ysub = y1 + lh * 2 + 120;
+          k = rv(850, 800);
+          ctx.save(); ctx.globalAlpha = k; ctx.translate(0, (1 - k) * 18);
+          ctx.fillStyle = 'rgba(244,237,226,0.92)'; ctx.font = '500 34px "Gabarito", sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText('Open for new projects.', TW / 2, ysub);
+          ctx.fillText('Say hello.', TW / 2, ysub + 46);
+          ctx.restore();
+
+          k = rv(1200, 700);
+          ctx.save(); ctx.globalAlpha = k;
+          ctx.translate(TW / 2, TH * 0.9); ctx.scale(0.88 + 0.12 * k, 0.88 + 0.12 * k);
+          ctx.fillStyle = CREAM; rrect(-190, -44, 380, 88, 44); ctx.fill();
+          ctx.fillStyle = '#1B1B1F'; ctx.font = '700 26px "Gabarito", sans-serif';
+          try { ctx.letterSpacing = '3px'; } catch (e) {}
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('START A PROJECT', 0, 2);
+          try { ctx.letterSpacing = '0px'; } catch (e) {}
+          ctx.restore();
+          k = rv(1400, 600);
+          ctx.save(); ctx.globalAlpha = k;
+          ctx.fillStyle = '#FFFFFF'; ctx.font = '500 64px "Gabarito", sans-serif';
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('→', TW * 0.93, TH * 0.935);
+          ctx.restore();
+        }
+
+        var LINKS_P = [
+          [ { x0: 0.28, y0: 0.64, x1: 0.72, y1: 0.72, label: 'See work', href: '../' },
+            { x0: 0, y0: 0.9, x1: 0.18, y1: 1, label: 'Next', dom: true } ],
+          [ { x0: 0.03, y0: 0.94, x1: 0.4, y1: 1, label: 'Open', href: '../' },
+            { x0: 0.55, y0: 0.94, x1: 1, y1: 1, label: 'Next', dom: true } ],
+          [ { x0: 0.05, y0: 0.89, x1: 0.42, y1: 0.93, label: 'Open', href: '../' },
+            { x0: 0.87, y0: 0.5, x1: 1, y1: 0.7, label: 'Next', dom: true } ],
+          [ { x0: 0.31, y0: 0.872, x1: 0.69, y1: 0.928, label: 'Say hi', href: 'mailto:agungf.wibowo@gmail.com' },
+            { x0: 0.86, y0: 0.905, x1: 1, y1: 0.96, label: 'Start', dom: true } ]
+        ];
+
+        /* Area ketuk untuk pindah slide (elemen notch): pecahan panggung [kiri, atas, lebar, tinggi] */
+        function placeNotch() {
+          if (!PORT) { notch.style.cssText = ''; return; }
+          var r = [
+            [0, 1 - TW * 0.18 / TH, 0.18, TW * 0.18 / TH],
+            [0.55, 0.94, 0.45, 0.06],
+            [1 - TW * 0.13 / TW, (P3.y + P3.h - TW * 0.13) / TH, 0.13, TW * 0.13 / TH],
+            [0.86, 0.905, 0.14, 0.055]
+          ][currentSlide];
+          notch.style.left = r[0] * 100 + '%'; notch.style.top = r[1] * 100 + '%';
+          notch.style.width = r[2] * 100 + '%'; notch.style.height = r[3] * 100 + '%';
+          notch.style.fontSize = '8vw';
+        }
+
+        /* Pilih tata letak menurut rasio layar. Mengembalikan true kalau berubah. */
+        function applyLayout() {
+          var port = innerHeight > innerWidth * 1.05;
+          var ntw = port ? 1000 : 2000;
+          var nth = port ? Math.max(1400, Math.min(2300, Math.round(1000 * innerHeight / innerWidth))) : 1125;
+          if (port === PORT && ntw === TW && Math.abs(nth - TH) <= 40) return false;
+          PORT = port; TW = ntw; TH = nth;
+          PX = port ? 0 : TW * 0.5; RX = port ? TW : TW * 0.94;
+          sceneCanvas.width = TW; sceneCanvas.height = TH;
+          colCanvas.width = TW; colCanvas.height = TH;
+          stage.classList.toggle('portrait', port);
+          HEAD_FROM = port ? -TW * 0.8 : -TW * 0.375;
+          if (loading) headOff = HEAD_FROM;
+          if (port) { P3.x = TW * 0.12; P3.y = TH * 0.13; P3.w = TW * 0.88; P3.h = TH * 0.56; }
+          else { P3.x = TW * 0.42; P3.y = TH * 0.12; P3.w = TW * 0.555; P3.h = TH * 0.84; }
+          if (port) {
+            photoWrap.style.left = '0'; photoWrap.style.width = '100%';
+            photoWrap.style.top = ((TH - BAND1) / TH * 100) + '%'; photoWrap.style.height = (BAND1 / TH * 100) + '%';
+            LINKS_P[0][0].y0 = (TH - BAND1 - 95) / TH; LINKS_P[0][0].y1 = (TH - BAND1 - 8) / TH;
+          }
+          else { photoWrap.style.left = photoWrap.style.top = photoWrap.style.width = photoWrap.style.height = ''; }
+          OUT3 = null;
+          placeNotch();
+          if (tex && material) {
+            tex.dispose();
+            tex = new THREE.CanvasTexture(colCanvas);
+            tex.minFilter = THREE.LinearFilter; tex.generateMipmaps = false;
+            material.uniforms.uTex.value = tex;
+          }
+          layoutPhoto(); resize();
+          if (booted) drawActive();
+          return true;
+        }
+
         /* Draw whichever slide is active into the base canvas and
            re-upload it as the lens texture, so the liquid refracts
            the slide the visitor is actually looking at. */
@@ -792,8 +1419,11 @@
           for (var pass = 0; pass < 2; pass++) {
             colorPass = pass === 1;
             ctx = colorPass ? colCtx : baseCtx;
-            if (currentSlide === 0) drawScene(photoOK ? photoImg : null);
-            else drawScene2();
+            var img0 = photoOK ? photoImg : null;
+            if (currentSlide === 0) { if (PORT) drawScene1P(img0); else drawScene(img0); }
+            else if (currentSlide === 1) { if (PORT) drawScene2P(); else drawScene2(); }
+            else if (currentSlide === 2) { if (PORT) drawScene3P(); else drawScene3(); }
+            else { if (PORT) drawScene4P(); else drawScene4(); }
           }
           ctx = baseCtx; colorPass = false;
           if (tex) tex.needsUpdate = true;
@@ -806,10 +1436,18 @@
            yang meregangkan isi ke pinggir, size = skala ukuran lensa,
            blob = seberapa jauh bentuknya dari bulat. */
         var LENS = [
-          { gloss: 0, mag: 0.70, edge: 0.2, size: 1.0, blob: 0.95 },
-          { gloss: 1, mag: 0.82, edge: 1.0, size: 1.12, blob: 1.05 }
+          { gloss: 0, mag: 0.70, edge: 0.2, size: 1.0, blob: 0.95, elong: 1, mode: 0, mate: 0 },
+          { gloss: 1, mag: 0.82, edge: 1.0, size: 1.12, blob: 1.05, elong: 1, mode: 0, mate: 0 },
+          // slide 3: a glass ribbon that draws the pointer's path (pixels in motion)
+          { gloss: 0, mag: 0.86, edge: 0.55, size: 1.0, blob: 1, elong: 1, mode: 1, mate: 0 },
+          // slide 4: two drops; the second wanders alone and fuses with the first when they meet (work together)
+          { gloss: 0, mag: 0.9, edge: 0.8, size: 1.15, blob: 1.0, elong: 1.25, mode: 0, mate: 1 }
         ];
         var lensScale = 1, shrinkStart = -1, growStart = -1, holdUntil = 0;
+        // ribbon trail (slide 3): newest point first; fixed 32 entries, unused ones repeat the oldest
+        var trail = [], trailN = 1, trailAt = 0;
+        for (var tq = 0; tq < 32; tq++) trail.push({ x: 0.5, y: 0.5, set: function (x, y) { this.x = x; this.y = y; } });
+        var mate = { x: 0.8, y: 0.4 };    // second drop (slide 4)
         var SHRINK_DUR = 380, GROW_DUR = 850;
         var glStart = 0;
         var headStart = -1, HEAD_FROM = -PX * 0.75, HEAD_DUR = 720;
@@ -843,6 +1481,8 @@
                                           // as the jelly wobble settles
         var lastMove = -10000;
         var follow = 0;                   // 0 = idle drift, 1 = glued to the pointer (eased)
+        var hoverLink = null, hoverK = 0;  // tautan di bawah pointer; hoverK mengecilkan lensa saat hover
+        var curX = 0, curY = 0, curDX = 0, curDY = 0, curSeen = false;
         var alignSm = 1;                  // how well the motion matches the stretch axis
 
         var vertexShader = [
@@ -871,9 +1511,15 @@
           'uniform float uGloss;',    // 0 = clear lens (slide 1), 1 = dark glossy glass (slide 2)
           'uniform float uMag;',      // centre magnification factor (smaller = stronger zoom)
           'uniform float uEdge;',
-          'uniform float uBlob;',     // how far from round the outline gets     // thick-rim stretch: content smeared out toward the edge
+          'uniform float uBlob;',
+          'uniform float uElong;',    // how far the drop lengthens when dragged (per slide)     // how far from round the outline gets     // thick-rim stretch: content smeared out toward the edge
           'uniform float uCoverIn;',  // 1 = cover colour also fills the lens (old slide only)
           'uniform float uCover;',    // its opacity, so the drop is covered too
+          'uniform float uMode;',     // 0 = drop (slides 1, 2, 4), 1 = glass ribbon that trails the pointer (slide 3)
+          'uniform vec2 uTrail[32];', // ribbon path, newest first, in uv
+          'uniform vec2 uRibbonR;',   // ribbon radius at the head and at the tail (y units)
+          'uniform vec2 uMate;',      // second drop (slide 4), uv
+          'uniform float uMateR;',    // its radius in y units; 0 = no second drop
           '',
           '// Amorphous blob SDF in aspect-corrected space around the centre.',
           '// The silhouette breathes with LOW-frequency lobes only (1, 2',
@@ -890,8 +1536,8 @@
           '// of travel and narrows across it, like the pebble in the video.',
           'vec2 toFrame(vec2 v){',
           '  vec2 perp = vec2(-uDir.y, uDir.x);',
-          '  float sxF = 1.0 + 0.62 * uMelar;',
-          '  float syF = 1.0 - 0.20 * uMelar;',
+          '  float sxF = 1.0 + 0.62 * uElong * uMelar;',
+          '  float syF = 1.0 - 0.20 * uElong * uMelar;',
           '  return vec2(dot(v, uDir) / sxF, dot(v, perp) / syF);',
           '}',
           '',
@@ -921,12 +1567,68 @@
           '            + 0.025 * sin(uTime * 0.61 + 1.1) * cos(4.0 * ang + 0.7);',
           '  wob *= uBlob * (0.9 + 0.12 * uStretch);',
           '  float r0 = uRadius * (1.0 + wob);',
-          '  float syF = 1.0 - 0.20 * uMelar;',
-          '  return (dist - r0) * syF;',
+          '  float syF = 1.0 - 0.20 * uElong * uMelar;',
+          '  float s1 = (dist - r0) * syF;',
+          '  if (uMateR > 0.0) {',
+          '    // slide 4: a second drop. Smooth-union with the first, so when they come',
+          '    // close a liquid neck forms between them and it thins out as they part.',
+          '    vec2 pm = (uMate - uMouse) * vec2(uAspect, 1.0);',
+          '    float d2 = length(p - pm) - uMateR * (1.0 + 0.05 * sin(uTime * 0.7 + 1.3) + 0.04 * sin(uTime * 1.1));',
+          '    float kk = uRadius * 0.6;',
+          '    float hh = clamp(0.5 + 0.5 * (d2 - s1) / kk, 0.0, 1.0);',
+          '    return mix(d2, s1, hh) - kk * hh * (1.0 - hh);',
+          '  }',
+          '  return s1;',
+          '}',
+          '',
+          '// Slide 3: a glass ribbon along the pointer trail, thick at the head and',
+          '// thin at the tail. Seen as a solid glass rod: the picture across its width',
+          '// is flipped and magnified in the middle, with a rainbow fringe and a bright',
+          '// streak along each side.',
+          'vec4 ribbon(vec2 uv){',
+          '  vec2 pa = vec2(uv.x * uAspect, uv.y);',
+          '  float bestSd = 1e5; vec2 bestC = pa; vec2 bestD = vec2(1.0, 0.0); float bestR = uRibbonR.x;',
+          '  for (int i = 0; i < 31; i++) {',
+          '    vec2 a = vec2(uTrail[i].x * uAspect, uTrail[i].y);',
+          '    vec2 b = vec2(uTrail[i + 1].x * uAspect, uTrail[i + 1].y);',
+          '    vec2 ba = b - a;',
+          '    float h = clamp(dot(pa - a, ba) / max(dot(ba, ba), 1e-8), 0.0, 1.0);',
+          '    vec2 c = a + ba * h;',
+          '    float s = (float(i) + h) / 31.0;',
+          '    float r = mix(uRibbonR.x, uRibbonR.y, pow(s, 0.7));',
+          '    float sd = length(pa - c) - r;',
+          '    if (sd < bestSd) { bestSd = sd; bestC = c; bestD = ba; bestR = r; }',
+          '  }',
+          '  float inside = 1.0 - smoothstep(-0.0022, 0.0022, bestSd);',
+          '  if (inside <= 0.0) return vec4(0.0);',
+          '  vec2 rel = pa - bestC;',
+          '  float dd = length(rel);',
+          '  float q = clamp(dd / max(bestR, 1e-5), 0.0, 1.0);',
+          '  vec2 nrm = dd > 1e-5 ? rel / dd : vec2(0.0, 1.0);',
+          '  vec2 dn = bestD / max(length(bestD), 1e-6);',
+          '  float sgn = (dn.x * rel.y - dn.y * rel.x) >= 0.0 ? 1.0 : -1.0;',
+          '  float lat = sgn * q;',
+          '  float kk = mix(-0.55, 1.0, smoothstep(0.30, 1.0, q));',
+          '  vec3 col;',
+          '  vec2 sR = bestC + rel * kk * 1.06, sG = bestC + rel * kk, sB = bestC + rel * kk * 0.94;',
+          '  col.r = texture2D(uTex, vec2(sR.x / uAspect, sR.y)).r;',
+          '  col.g = texture2D(uTex, vec2(sG.x / uAspect, sG.y)).g;',
+          '  col.b = texture2D(uTex, vec2(sB.x / uAspect, sB.y)).b;',
+          '  vec3 sheen = 0.5 + 0.5 * cos(6.28318 * (q * 0.9 + vec3(0.0, 0.33, 0.67)));',
+          '  col += (sheen - 0.5) * smoothstep(0.55, 0.98, q) * 0.28;',
+          '  col *= 1.0 - 0.18 * smoothstep(0.78, 1.0, q);',
+          '  float streak = exp(-pow((lat - 0.34) / 0.10, 2.0)) * 0.55 + exp(-pow((lat + 0.50) / 0.06, 2.0)) * 0.22;',
+          '  col = mix(col, vec3(1.0), clamp(streak, 0.0, 0.8));',
+          '  vec2 lightDir = normalize(vec2(-0.55, 0.83));',
+          '  float edge = smoothstep(0.88, 0.995, q);',
+          '  col = mix(col, vec3(1.0), edge * (0.25 + 0.6 * max(dot(nrm, lightDir), 0.0)));',
+          '  col = mix(col, uCoverCol, uCover * uCoverIn);',
+          '  return vec4(col, inside * uAlpha);',
           '}',
           '',
           'void main(){',
           '  vec2 uv = vUv;',
+          '  if (uMode > 0.5) { gl_FragColor = ribbon(uv); return; }',
           '  vec2 p = (uv - uMouse);',
           '  p.x *= uAspect;',
           '',
@@ -976,6 +1678,13 @@
           '  vec2 magAsp = pp + pw * mag;',
           '  vec2 sampleUv = uMouse + vec2(magAsp.x / uAspect, magAsp.y);',
           '  sampleUv -= vec2(refrAsp.x / uAspect, refrAsp.y) * uRadius * 0.05;',
+          '  if (uMateR > 0.0) {',
+          '    vec2 pw2 = p - (uMate - uMouse) * vec2(uAspect, 1.0);',
+          '    float rho2 = clamp(length(pw2) / (uMateR * 1.3), 0.0, 0.97);',
+          '    float hg2 = 0.5 * (1.0 + cos(rho2 * 3.14159));',
+          '    vec2 off2 = pw2 * (mix(1.0, uMag, hg2) - 1.0);',
+          '    sampleUv += vec2(off2.x / uAspect, off2.y);',
+          '  }',
           '',
           '  // ===== Rim band: glass edge + rainbow dispersion =====',
           '  // Everything in this section lives ONLY in a thin band just',
@@ -1139,7 +1848,13 @@
               uMag: { value: 0.70 },
               uEdge: { value: 0.2 },
               uBlob: { value: 0.8 },
-              uCoverIn: { value: 1 }
+              uElong: { value: 1 },
+              uCoverIn: { value: 1 },
+              uMode: { value: 0 },
+              uTrail: { value: (function () { var a = []; for (var i = 0; i < 32; i++) a.push(new THREE.Vector2(0.5, 0.5)); return a; })() },
+              uRibbonR: { value: new THREE.Vector2(0.034, 0.009) },
+              uMate: { value: new THREE.Vector2(0.8, 0.4) },
+              uMateR: { value: 0 }
             },
             depthTest: false, depthWrite: false, transparent: true
           });
@@ -1161,6 +1876,12 @@
           if (!iw || !ih) return;
           var pw = photoWrap.clientWidth, ph = photoWrap.clientHeight;
           if (pw < 2 || ph < 2) return;
+          if (PORT) {
+            var sP = pw / (iw * CROP1.fw);
+            photoImg.style.width = (iw * sP) + 'px'; photoImg.style.height = (ih * sP) + 'px';
+            photoImg.style.left = (-iw * CROP1.fx * sP) + 'px'; photoImg.style.top = (-ih * CROP1.fy * sP) + 'px';
+            return;
+          }
           var scale = Math.max(pw / iw, ph / ih) * 1.03;
           var dw = iw * scale, dh = ih * scale;
           photoImg.style.width = dw + 'px';
@@ -1177,7 +1898,7 @@
           renderer.setSize(w, h, false);
           material.uniforms.uAspect.value = w / h;
         }
-        window.addEventListener('resize', resize);
+        window.addEventListener('resize', function () { if (!applyLayout()) resize(); });
 
         /* ============ 3. Pointer + idle motion ============ */
         function setTargetFromEvent(e) {
@@ -1192,7 +1913,46 @@
             ptrVelSm.x = 0; ptrVelSm.y = 0;
           }
           lastMove = performance.now();
+          if (!e.touches && e.pointerType !== 'touch') {
+            curX = cx - rect.left; curY = cy - rect.top;
+            if (!curSeen) { curDX = curX; curDY = curY; curSeen = true; }
+            setHover(hitLink(pointer.x, 1 - pointer.y));
+          }
         }
+        /* Area tautan (pecahan panggung 0..1). Tautan digambar di kanvas, jadi
+           area klik dan hover dicatat di sini; "dom" = sudah ditangani elemen notch. */
+        var LINKS = [
+          [ { x0: 0.20, y0: 0.915, x1: 0.30, y1: 0.965, label: 'See work', href: '../' },
+            { x0: 0.50, y0: 0.894, x1: 0.561, y1: 1.0, label: 'Next', dom: true } ],
+          [ { x0: 0.02, y0: 0.935, x1: 0.19, y1: 1.0, label: 'Open', href: '../' },
+            { x0: 0.84, y0: 0.93, x1: 1.0, y1: 1.0, label: 'Next', dom: true } ],
+          [ { x0: 0.04, y0: 0.94, x1: 0.15, y1: 0.99, label: 'Open', href: '../' },
+            { x0: 0.905, y0: 0.84, x1: 0.975, y1: 0.96, label: 'Next', dom: true } ],
+          [ { x0: 0.425, y0: 0.91, x1: 0.575, y1: 0.97, label: 'Say hi', href: 'mailto:agungf.wibowo@gmail.com' },
+            { x0: 0.92, y0: 0.89, x1: 0.99, y1: 0.97, label: 'Start', dom: true } ]
+        ];
+        function hitLink(fx, fy) {
+          if (transitioning) return null;
+          var list = PORT ? LINKS_P[currentSlide] : LINKS[currentSlide];
+          for (var i = 0; i < list.length; i++) {
+            var l = list[i];
+            if (fx >= l.x0 && fx <= l.x1 && fy >= l.y0 && fy <= l.y1) return l;
+          }
+          return null;
+        }
+        function setHover(l) {
+          if (l === hoverLink) return;
+          hoverLink = l;
+          cursorEl.classList.toggle('on', !!l);
+          if (l) cursorLabel.textContent = l.label;
+        }
+        stage.addEventListener('pointerleave', function () { setHover(null); }, { passive: true });
+        stage.addEventListener('click', function (e) {
+          if (e.target.closest && e.target.closest('.notch, .notch-back')) return;   // notch punya handler sendiri
+          var r = stage.getBoundingClientRect();
+          var l = hitLink((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height);
+          if (l && l.href) location.href = l.href;
+        });
         stage.addEventListener('pointermove', setTargetFromEvent, { passive: true });
         stage.addEventListener('pointerdown', setTargetFromEvent, { passive: true });
         stage.addEventListener('touchmove', setTargetFromEvent, { passive: true });
@@ -1376,7 +2136,7 @@
           phase += dt * (reduced ? 0.5 : 1.0) * (1 + spdEnv * 0.5);
 
           var u = material.uniforms;
-          u.uAlpha.value = Math.min((now - glStart) / 900, 1);
+          u.uAlpha.value = Math.min(Math.max((now - glStart) / 900, 0), 1);
           u.uCover.value = transitioning ? (parseFloat(getComputedStyle(wipe).opacity) || 0) : 0;
           if (headStart >= 0) {
             var el = now - headStart;
@@ -1386,7 +2146,7 @@
             glowAmt = gt * gt * (3 - 2 * gt);
             scrEl = el - 420;
             codeT = scrEl;
-            if (el >= (currentSlide === 1 ? 4200 : 1350)) { headOff = 0; glowAmt = 1; scrEl = 1e9; codeT = 1e9; headStart = -1; }
+            if (el >= (currentSlide === 1 ? 4200 : (currentSlide === 3 ? 2600 : 1350))) { headOff = 0; glowAmt = 1; scrEl = 1e9; codeT = 1e9; headStart = -1; }
             drawActive();
           } else if (currentSlide === 1 && !transitioning) {
             // reveal done: the editor flips to the next file every few seconds and types it in
@@ -1416,7 +2176,49 @@
             lensScale = 1 - Math.pow(1 - gk, 3);   // easeOutCubic: grows and settles, no overshoot
             if (gk >= 1) { lensScale = 1; growStart = -1; }
           }
-          u.uRadius.value = 0.215 * LENS[currentSlide].size * Math.max(lensScale, 0) * (aspect < 1 ? aspect / 0.92 : 1.0);
+          hoverK += ((hoverLink ? 1 : 0) - hoverK) * (1 - Math.exp(-dt / 0.18));
+          var LS = LENS[currentSlide], rs = Math.max(lensScale, 0) * (1 - 0.55 * hoverK);
+          if (LS.mode === 1) {
+            // add a point when the head has moved far enough; when it rests, the tail slowly retracts
+            var sp = 0.02, dx0 = (pos.x - trail[1].x) * aspect, dy0 = pos.y - trail[1].y;
+            var D0 = Math.sqrt(dx0 * dx0 + dy0 * dy0);
+            if (D0 > sp) {
+              var ox = trail[1].x, oy = trail[1].y, nAdd = Math.min(Math.floor(D0 / sp), 6);
+              for (var j = 1; j <= nAdd; j++) {
+                for (var k = 31; k > 1; k--) trail[k].set(trail[k - 1].x, trail[k - 1].y);
+                var f = sp * j / D0;
+                trail[1].set(ox + (pos.x - ox) * f, oy + (pos.y - oy) * f);
+                if (trailN < 32) trailN++;
+              }
+              trailAt = now;
+            } else if (now - trailAt > 160 && trailN > 2) { trailN--; trailAt = now - 60; }
+            trail[0].set(pos.x, pos.y);
+            var last = trail[Math.max(trailN - 1, 0)];
+            for (var m = 0; m < 32; m++) {
+              var src = m < trailN ? trail[m] : last;
+              u.uTrail.value[m].set(src.x, src.y);
+            }
+            u.uRibbonR.value.set(0.052 * rs * LS.size * (aspect < 1 ? aspect / 0.92 : 1), 0.014 * rs * (aspect < 1 ? aspect / 0.92 : 1));
+          }
+          if (LS.mate) {
+            // the second drop wanders on its own path; near the first drop it is pulled in until they fuse
+            var Rb = 0.215 * LS.size * rs;
+            var wx = 0.5 + 0.30 * Math.sin(t * 0.23 + 1.0), wy = 0.55 + 0.20 * Math.sin(t * 0.31 + 2.2);
+            var mx = (mate.x - pos.x) * aspect, my = mate.y - pos.y, md = Math.sqrt(mx * mx + my * my) || 1e-4;
+            var pull = Math.min(Math.max((3.3 * Rb - md) / (2.0 * Rb), 0), 1); pull = pull * pull * (3 - 2 * pull);
+            var lx = pos.x + (mx / md) * 1.25 * Rb / aspect, ly = pos.y + (my / md) * 1.25 * Rb;
+            var kM = 1 - Math.exp(-dt / 0.45);
+            mate.x += (wx + (lx - wx) * pull - mate.x) * kM;
+            mate.y += (wy + (ly - wy) * pull - mate.y) * kM;
+            u.uMate.value.set(mate.x, mate.y);
+            u.uMateR.value = 0.215 * LS.size * rs * 0.62;
+          } else u.uMateR.value = 0;
+          if (curSeen) {
+            var kc = 1 - Math.exp(-dt / 0.05);
+            curDX += (curX - curDX) * kc; curDY += (curY - curDY) * kc;
+            cursorEl.style.translate = curDX + 'px ' + curDY + 'px';
+          }
+          u.uRadius.value = 0.215 * LENS[currentSlide].size * Math.max(lensScale, 0) * (1 - 0.55 * hoverK) * (aspect < 1 ? aspect / 0.92 : 1.0);
           renderer.render(scene, camera);
         }
 
@@ -1430,20 +2232,25 @@
            the DOM photo visibility, the notch and the glass tint
            change with the slide. */
         var wipe = document.getElementById('wipe');
+        var cursorEl = document.getElementById('cursor');
+        var cursorLabel = document.getElementById('cursorLabel');
         var notch = document.getElementById('notch');
         var notchBack = document.getElementById('notchBack');
         var notchArrow = document.getElementById('notchArrow');
         var slideLabels = [
           'Slide Build Your Website: panel kuning, foto hitam-putih Agung Fitrah Wibowo, dan lensa kaca cair yang mengikuti pointer',
-          'Slide Design to Code: laptop di atas batu menampilkan halaman landing ManageBac+, judul oranye besar, dan lensa kaca hitam yang memperlihatkan kode di balik halaman itu'
+          'Slide Design to Code: laptop di atas batu menampilkan halaman landing ManageBac+, judul oranye besar, dan lensa kaca hitam yang memperlihatkan kode di balik halaman itu',
+          'Slide Pixels in Motion: panel biru dengan judul putih besar berhuruf kecil yang menyeberang ke foto hitam-putih, dan lensa kaca bening yang memperlihatkan judul sebagai garis tepi',
+          'Slide Lets Work Together: foto layar penuh dengan judul serif tipis di tengah, tombol Start a Project, dan lensa kaca bening yang tenang'
         ];
 
         function applySlide(idx) {
           currentSlide = idx;
           stage.setAttribute('data-slide', String(idx + 1));
           notchArrow.innerHTML = idx === 0 ? '&rarr;' : '&larr;';
-          notch.title = idx === 0 ? 'Slide berikutnya' : 'Kembali ke slide pertama';
+          notch.title = idx === 3 ? 'Kembali ke slide pertama' : 'Slide berikutnya';
           stage.setAttribute('aria-label', slideLabels[idx]);
+          placeNotch();
           drawActive();
           if (material) {
             material.uniforms.uTint.value.set(1.0, 1.0, 1.0);
@@ -1453,12 +2260,17 @@
             material.uniforms.uMag.value = L.mag;
             material.uniforms.uEdge.value = L.edge;
             material.uniforms.uBlob.value = L.blob;
+            material.uniforms.uElong.value = L.elong;
+            material.uniforms.uMode.value = L.mode;
+            if (L.mode === 1) { for (var ti = 0; ti < 32; ti++) trail[ti].set(pos.x, pos.y); trailN = 1; trailAt = 0; }
+            if (L.mate) { mate.x = pos.x > 0.5 ? 0.22 : 0.78; mate.y = 0.4; }
           }
         }
 
         function goToSlide(idx) {
-          if (transitioning || idx === currentSlide || idx < 0 || idx > 1) return;
+          if (transitioning || idx === currentSlide || idx < 0 || idx > 3 || loading) return;
           transitioning = true;
+          setHover(null);
           lastNav = performance.now();
           var dur = reduced ? 120 : 380;
           var ease = 'cubic-bezier(0.4, 0, 0.2, 1)';
@@ -1484,6 +2296,7 @@
             if (!reduced) { shrinkStart = -1; lensScale = 0; growStart = performance.now(); holdUntil = growStart + GROW_DUR * 0.8; }
             else { lensScale = 1; }
             // headline starts off to the left and slides in while the colour fades
+            setHover(null);
             codeTab = 0; codeStart = 0; tabNextAt = 0;
             if (!reduced && ready) { headOff = HEAD_FROM; glowAmt = 0; scrEl = -1; codeT = -1; headStart = performance.now(); }
             else { headOff = 0; glowAmt = 1; scrEl = 1e9; codeT = 1e9; }
@@ -1491,9 +2304,9 @@
           }
           try {
             wipe.getAnimations().forEach(function (a) { a.cancel(); });
-            wipe.style.background = currentSlide === 0 ? YELLOW : ORANGE2;
+            wipe.style.background = [YELLOW, ORANGE2, BLUE, '#1E2C2E'][currentSlide];
             if (material) {
-              var cc = currentSlide === 0 ? [242, 249, 66] : [255, 79, 18];
+              var cc = [[242, 249, 66], [255, 79, 18], [18, 54, 245], [30, 44, 46]][currentSlide];
               material.uniforms.uCoverCol.value.set(cc[0] / 255, cc[1] / 255, cc[2] / 255);
             }
             if (material) material.uniforms.uCoverIn.value = 1;
@@ -1516,7 +2329,7 @@
         function prevSlide() { goToSlide(currentSlide - 1); }
 
         function notchGo() {
-          if (currentSlide === 0) nextSlide(); else prevSlide();
+          goToSlide((currentSlide + 1) % 4);
         }
         notch.addEventListener('click', notchGo);
         // the slide-2 backing plate is part of the same button:
@@ -1611,6 +2424,7 @@
             ? Promise.all([
                 document.fonts.load('800 300px "Barlow Condensed"'),
                 document.fonts.load('700 40px "Barlow Condensed"'),
+                document.fonts.load('500 150px "Cormorant Garamond"'),
                 document.fonts.load('400 15px "JetBrains Mono"'),
                 document.fonts.load('700 31px "Gabarito"'),
                 document.fonts.load('500 25px "Gabarito"'),
@@ -1635,6 +2449,7 @@
               : Promise.resolve();
             return dec;
           }).then(function () {
+            applyLayout();
             drawAndUpload();
             if (photoOK && currentSlide === 0 && !photoPanelPainted()) {
               // drawn but blank (undecoded image): force one re-draw
@@ -1658,6 +2473,111 @@
           });
         }
         start();
+        /* ============ Loader ============
+           Kata "LIQUID" terisi cairan kuning setinggi progres memuat (font, foto,
+           three.js, lensa). Di 100% cairan membanjiri layar, lalu menyusut ke titik
+           tempat lensa pertama lahir, jadi tetes terakhir itulah lensa slide 1. */
+        var loader = document.getElementById('loader');
+        if (loader) {
+          loading = true;
+          headOff = reduced ? 0 : HEAD_FROM;
+          var ldNum = document.getElementById('ldNum'), ldStatus = document.getElementById('ldStatus');
+          var ldLiquid = document.getElementById('ldLiquid'), ldFlood = document.getElementById('ldFlood');
+          var ldBar = document.getElementById('ldBar');
+          var MIN_MS = reduced ? 400 : 1900;
+
+          // two sine waves; 2 and 3 whole periods per 1000 units, so a shift of 1000 loops seamlessly
+          function wavePath(amp, periods, phase) {
+            var d = 'M0 ' + amp * Math.sin(phase);
+            for (var x = 20; x <= 2000; x += 20) d += ' L' + x + ' ' + (amp * Math.sin(2 * Math.PI * periods * x / 1000 + phase)).toFixed(2);
+            return d + ' L2000 600 L0 600 Z';
+          }
+          document.getElementById('ldW2').setAttribute('d', wavePath(13, 2, 0.8));
+          document.getElementById('ldW1').setAttribute('d', wavePath(9, 3, 2.1));
+
+          var ldFonts = false;
+          if (document.fonts && document.fonts.load) {
+            Promise.all([
+              document.fonts.load('900 100px "Gabarito"'), document.fonts.load('500 20px "Gabarito"'),
+              document.fonts.load('800 100px "Barlow Condensed"'), document.fonts.load('500 100px "Cormorant Garamond"'),
+              document.fonts.load('400 15px "JetBrains Mono"')
+            ]).catch(function () {}).then(function () { ldFonts = true; });
+            document.fonts.load('900 100px "Gabarito"').catch(function () {}).then(function () { loader.classList.add('ready'); });
+          } else { ldFonts = true; loader.classList.add('ready'); }
+          setTimeout(function () { loader.classList.add('ready'); }, 900);
+
+          var ldImgs = [photoImg, colorImg, slide2Img, logoImg, slide3Img, slide3Col, slide4Img, slide4P], ldImgDone = 0;
+          ldImgs.forEach(function (im) {
+            function one() { ldImgDone++; }
+            if (im.complete) one(); else { im.addEventListener('load', one, { once: true }); im.addEventListener('error', one, { once: true }); }
+          });
+
+          var ldT0 = performance.now(), ldShown = 0, ldLast = ldT0, ldDone = false;
+          function realProgress(now) {
+            if (now - ldT0 > 9000) return 1;          // never hold the visitor hostage
+            var gl = (ready || stage.classList.contains('no-webgl')) ? 1 : 0;
+            return 0.15 * (window.THREE ? 1 : 0) + 0.15 * (ldFonts ? 1 : 0) + 0.5 * ldImgDone / ldImgs.length + 0.2 * gl;
+          }
+          function ldRender(p) {
+            ldNum.textContent = ('00' + Math.round(p * 100)).slice(-3);
+            ldLiquid.setAttribute('transform', 'translate(0 ' + (268 - p * 206).toFixed(1) + ')');
+            ldBar.style.transform = 'scaleX(' + p.toFixed(3) + ')';
+            var st = p < 0.3 ? 'Loading typefaces' : (p < 0.65 ? 'Developing photos' : (p < 0.97 ? 'Polishing the glass' : 'Ready'));
+            if (ldStatus.textContent !== st) ldStatus.textContent = st;
+          }
+          function ldTick(now) {
+            if (ldDone) return;
+            var dt = Math.min((now - ldLast) / 1000, 0.05); ldLast = now;
+            var real = realProgress(now), minK = Math.min((now - ldT0) / MIN_MS, 1);
+            ldShown += (Math.min(real, minK) - ldShown) * (1 - Math.exp(-dt / 0.15));
+            ldRender(Math.min(ldShown, 1));
+            if (ldShown > 0.985 && real >= 1 && minK >= 1) { ldDone = true; ldRender(1); finishLoader(); return; }
+            requestAnimationFrame(ldTick);
+          }
+          requestAnimationFrame(ldTick);
+
+          /* Where the first lens is born: the idle path's position a moment from now. */
+          function spawnLens(delay) {
+            var now = performance.now(), t = (now + delay - clockStart) / 1000, sp = reduced ? 0.35 : 1;
+            var tx = 0.44 + Math.sin(t * 0.42 * sp) * 0.30 + Math.sin(t * 0.9 * sp) * 0.05;
+            var ty = 0.52 + Math.sin(t * 0.31 * sp + 1.2) * 0.26;
+            pos.x = tx; pos.y = ty; pvel.x = pvel.y = 0; follow = 0;
+            lensScale = 0; growStart = now + delay; glStart = growStart;
+            if (!reduced) headStart = now + delay + 120;
+            return { x: tx, y: ty };
+          }
+          function endLoader() { loading = false; loader.parentNode.removeChild(loader); }
+
+          function finishLoader() {
+            if (reduced) {
+              spawnLens(0);
+              loader.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: 'forwards' }).onfinish = endLoader;
+              return;
+            }
+            // 1) the liquid floods the screen from the middle of the word
+            var fl = ldFlood.animate(
+              [{ clipPath: 'circle(0px at 50% 50%)' }, { clipPath: 'circle(150vmax at 50% 50%)' }],
+              { duration: 720, easing: 'cubic-bezier(.7,0,.2,1)', fill: 'forwards' });
+            setTimeout(function () { loader.classList.add('flooded'); }, 260);
+            fl.onfinish = function () {
+              loader.classList.add('solid');
+              loader.style.background = YELLOW;
+              // 2) it shrinks into the lens, which is born right where the yellow ends up
+              var r = stage.getBoundingClientRect(), D = 950;
+              var sp = spawnLens(D * 0.5);
+              var cx = r.left + sp.x * r.width, cy = r.top + (1 - sp.y) * r.height;
+              var asp = r.width / r.height;
+              var R = 0.215 * r.height * (asp < 1 ? asp / 0.92 : 1) * 0.9;
+              var c = loader.animate(
+                [{ clipPath: 'circle(150vmax at ' + cx + 'px ' + cy + 'px)' }, { clipPath: 'circle(' + R + 'px at ' + cx + 'px ' + cy + 'px)' }],
+                { duration: D, easing: 'cubic-bezier(.65,0,.25,1)', fill: 'forwards' });
+              c.onfinish = function () {
+                loader.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, fill: 'forwards' }).onfinish = endLoader;
+              };
+            };
+          }
+        }
+
       })();
     </script>
   </body>
