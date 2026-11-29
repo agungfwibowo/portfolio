@@ -36,6 +36,7 @@ jobs:
           cp -r lab/schema _site/lab/
           cp -r lab/flow _site/lab/
           cp -r lab/case _site/lab/
+          cp -r lab/liquid _site/lab/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site

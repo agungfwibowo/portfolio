@@ -1,0 +1,1334 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="robots" content="noindex,nofollow" />
+    <link rel="icon" href="data:," />
+    <title>Liquid · Agung Fitrah Wibowo</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=JetBrains+Mono:wght@400;500&family=Gabarito:wght@400;500;700;900&display=swap" rel="stylesheet" />
+    <style>
+      *{box-sizing:border-box;}
+      html,body{margin:0;padding:0;height:100%;}
+      body{
+        background:#111111;
+        display:grid;place-items:center;
+        min-height:100dvh;
+        overflow:hidden;
+      }
+      .stage{
+        position:relative;
+        width:min(94vw, calc(94dvh * 16 / 9));
+        aspect-ratio:16/9;
+        overflow:hidden;
+        cursor:none;
+        touch-action:none;
+        background:#000;
+      }
+      .stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;}
+      /* Base slide layer: a plain visible 2D canvas (yellow panel,
+         headline, rail). It never depends on WebGL. */
+      .stage .base-canvas{z-index:1;}
+      /* The photo is a real DOM <img> sitting in the right slot
+         (50% to the rail at 94%), always rendered by the browser
+         itself, so no texture/WebGL failure can ever blank it. */
+      .stage .photo-wrap{
+        position:absolute;z-index:2;
+        left:50%;top:0;width:44%;height:100%;
+        overflow:hidden;background:#181818;
+      }
+      .stage .photo-img{
+        position:absolute;left:0;top:0;
+        width:100%;height:100%;
+        object-fit:cover;object-position:50% 10%;
+        display:block;
+      }
+      /* Yellow notch over the photo's bottom-left corner (DOM, so it
+         stays above the photo img just like in the scene drawing). */
+      .stage .notch{
+        position:absolute;z-index:5;
+        left:50%;top:89.4%;width:6.1%;height:10.6%;
+        background:#F2F942;
+        display:flex;align-items:center;justify-content:center;
+        color:#0A0A0A;font-family:"Gabarito",sans-serif;font-weight:700;
+        font-size:clamp(10px, 2.6vw, 30px);line-height:1;
+        cursor:pointer;user-select:none;
+      }
+      /* Slide 2: full-bleed canvas image, so the DOM photo hides and the
+         notch becomes an invisible hit area over "NEXT" in the orange bar. */
+      .stage[data-slide="2"] .photo-wrap{display:none;}
+      .stage[data-slide="2"] .notch{left:84%;top:93%;width:16%;height:7%;background:transparent;color:transparent;}
+      .stage .notch-back{display:none;}
+      /* Pindah slide: warna slide lama menutup panggung (lensa tetap di atasnya),
+         slide berganti saat tertutup penuh, lalu warnanya memudar. */
+      .stage .wipe{
+        position:absolute;inset:0;z-index:5;
+        opacity:0;
+        pointer-events:none;
+      }
+      /* garis scan tipis di foto (hanya DOM, jadi isi lensa tetap bersih seperti di video) */
+      .stage .photo-wrap::after{
+        content:"";position:absolute;inset:0;pointer-events:none;
+        background:repeating-linear-gradient(to bottom, rgba(255,255,255,.08) 0 1px, transparent 1px 3px);
+      }
+      /* WebGL lens overlay: transparent outside the blob. */
+      .stage .gl-canvas{z-index:6;pointer-events:none;}
+      .stage.no-webgl{cursor:auto;}
+      .sr-only{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0;}
+    </style>
+  </head>
+  <body>
+    <h1 class="sr-only">Agung Fitrah Wibowo — Build Your Website</h1>
+    <p class="sr-only">Slide interaktif: panel kuning bertuliskan Build Your Website di samping foto hitam-putih Agung Fitrah Wibowo, front-end developer. Sebuah lensa kaca cair mengikuti pointer, memperbesar teks dan foto di belakangnya, dan menampilkan foto itu berwarna. Front-end developer. From Figma to clean code. See my work.</p>
+    <p class="sr-only">Slide 2, Design to Code: Figma to front-end. Pixel-perfect, responsive. React, Vue, Laravel. See selected work. Navigasi: gulir, geser, tombol panah, atau klik Next di kanan bawah.</p>
+    <div class="stage" id="stage" data-slide="1" role="img" aria-label="Slide Build Your Website: panel kuning, foto hitam-putih Agung Fitrah Wibowo, dan lensa kaca cair yang mengikuti pointer">
+      <canvas class="base-canvas" id="baseCanvas" width="2000" height="1125"></canvas>
+      <div class="photo-wrap" aria-hidden="true">
+        <img class="photo-img" id="photoImg" src="../../assets/liquid-agung.webp" alt="" width="1100" height="1400" fetchpriority="high" />
+      </div>
+      <div class="notch-back" id="notchBack" aria-hidden="true" title="Slide berikutnya"></div>
+      <div class="notch" id="notch" aria-hidden="true" title="Slide berikutnya"><span id="notchArrow">&rarr;</span></div>
+      <div class="wipe" id="wipe" aria-hidden="true"></div>
+    </div>
+
+    <script type="module">
+      import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+      window.THREE = THREE;
+      window.dispatchEvent(new Event('three-ready'));
+    </script>
+    <script>
+      (function () {
+        var stage = document.getElementById('stage');
+        var photoImg = document.getElementById('photoImg');
+        var photoWrap = photoImg.parentNode;
+        var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+        /* ============ 1. Draw the slide into a 2D canvas texture ============
+           Layout measured from the reference video frame (slide = 16:9):
+           yellow panel 0–50%, photo 50–94%, black rail 94–100%,
+           yellow notch over the photo's bottom-left corner with the arrow. */
+        var TW = 2000, TH = 1125;
+        var YELLOW = '#F2F942';
+        var ORANGE = '#FF6A1A';
+        var INK = '#0A0A0A';
+        var currentSlide = 0;      // 0 = slide 1, 1 = slide 2 (Proses)
+        var transitioning = false; // input lock while the wipe runs
+        var lastNav = 0;           // last navigation time (wheel cooldown)
+        var PX = TW * 0.50;        // photo left edge
+        var RX = TW * 0.94;        // rail left edge
+        /* The scene canvas IS the visible base layer in the DOM: the
+           slide (minus the DOM photo above it) is plain 2D canvas, and
+           the same pixels double as the lens texture. */
+        var sceneCanvas = document.getElementById('baseCanvas');
+        var ctx = sceneCanvas.getContext('2d');
+        var baseCtx = ctx;
+        /* Lensa membaca kanvas kedua: isinya sama, tapi foto digambar berwarna,
+           jadi di dalam tetesan foto hitam-putih tampil berwarna seperti di video. */
+        var colCanvas = document.createElement('canvas');
+        colCanvas.width = TW; colCanvas.height = TH;
+        var colCtx = colCanvas.getContext('2d');
+        var colorPass = false;
+        /* Versi berwarna dari foto yang SAMA (ukuran dan framing sama). Kalau file
+           belum ada, foto hitam-putih diberi warna kulit hangat sebagai pengganti. */
+        var colorImg = new Image(), colorImgOK = false;
+        colorImg.onload = function () { colorImgOK = true; if (booted) drawActive(); };
+        colorImg.src = '../../assets/liquid-agung-color.webp';
+        var headOff = 0; // geser judul saat masuk dari kiri (px kanvas)
+
+        function drawRail(num, label) {
+          ctx.fillStyle = '#000000';
+          ctx.fillRect(RX, 0, TW - RX, TH);
+          ctx.fillStyle = '#FFFFFF';
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.font = 'italic 900 52px "Gabarito", sans-serif';
+          ctx.fillText('//', TW * 0.97, 66);
+          ctx.save();
+          ctx.translate(TW * 0.97, TH * 0.52);
+          ctx.rotate(-Math.PI / 2);
+          ctx.font = '500 19px "Gabarito", sans-serif';
+          try { ctx.letterSpacing = '2px'; } catch (e) {}
+          ctx.fillStyle = 'rgba(255,255,255,0.6)';
+          ctx.fillText(label, 0, 0);
+          ctx.restore();
+          try { ctx.letterSpacing = '0px'; } catch (e) {}
+          ctx.fillStyle = 'rgba(255,255,255,0.75)';
+          ctx.font = '500 22px "Gabarito", sans-serif';
+          ctx.fillText(num, TW * 0.97, TH - 44);
+        }
+
+        function drawScene(img) {
+          // yellow panel
+          ctx.fillStyle = YELLOW;
+          ctx.fillRect(0, 0, PX, TH);
+
+          // photo panel (colour pass: the lens texture shows it in colour)
+          ctx.save();
+          ctx.beginPath(); ctx.rect(PX, 0, RX - PX, TH); ctx.clip();
+          ctx.fillStyle = '#181818'; ctx.fillRect(PX, 0, RX - PX, TH);
+          var src = (colorPass && colorImgOK) ? colorImg : img;
+          if (src && src.width) {
+            var pw = RX - PX, ph = TH;
+            var scale = Math.max(pw / src.width, ph / src.height) * 1.03;
+            var dw = src.width * scale, dh = src.height * scale;
+            ctx.drawImage(src, PX + (pw - dw) * 0.5, (ph - dh) * 0.10, dw, dh);
+            if (colorPass && !colorImgOK) {
+              ctx.globalCompositeOperation = 'color';
+              ctx.fillStyle = '#B67B57';
+              ctx.fillRect(PX, 0, pw, ph);
+              ctx.globalCompositeOperation = 'source-over';
+            }
+          }
+          ctx.restore();
+
+          // yellow notch over photo bottom-left + arrow
+          ctx.fillStyle = YELLOW;
+          ctx.fillRect(PX, TH * 0.894, TW * 0.561 - PX, TH * 0.106);
+          ctx.fillStyle = INK;
+          ctx.font = '700 52px "Gabarito", sans-serif';
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText('→', TW * 0.530, TH * 0.952);
+
+          drawRail('01', 'Agung Fitrah Wibowo  //  Move your pointer');
+
+          // top label: grey section + dark page name, centred over the panel
+          var cx = PX / 2;
+          ctx.font = '500 22px "Gabarito", sans-serif';
+          var la = 'Portfolio // ', lb = 'Liquid Lens';
+          var wa = ctx.measureText(la).width, wb = ctx.measureText(lb).width;
+          ctx.textAlign = 'left';
+          ctx.fillStyle = 'rgba(15,18,4,0.55)';
+          ctx.fillText(la, cx - (wa + wb) / 2, 58);
+          ctx.fillStyle = INK;
+          ctx.fillText(lb, cx - (wa + wb) / 2 + wa, 58);
+
+          // headline: centred block, auto-fitted to the panel
+          var hWords = ['BUILD', 'YOUR', 'WEBSITE'];
+          var hSize = 200;
+          var hFont = function (z) { return '900 ' + z + 'px "Gabarito", "Arial Black", sans-serif'; };
+          ctx.font = hFont(hSize);
+          try { ctx.letterSpacing = '-4px'; } catch (e) {}
+          var hMax = PX - 200;
+          for (var hi = 0; hi < hWords.length; hi++) {
+            var hw = ctx.measureText(hWords[hi]).width;
+            if (hw > hMax) {
+              hSize = Math.floor(hSize * hMax / hw);
+              ctx.font = hFont(hSize);
+            }
+          }
+          var lh = Math.round(hSize * 0.9);
+          var capH = hSize * 0.72;
+          var y0 = TH * 0.47 - (lh * 2 + capH) / 2 + capH;
+          ctx.save();
+          ctx.beginPath(); ctx.rect(0, 0, PX, TH); ctx.clip();
+          ctx.translate(headOff, 0);
+          ctx.fillStyle = INK;
+          ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+          for (var hj = 0; hj < hWords.length; hj++) ctx.fillText(hWords[hj], cx, y0 + lh * hj);
+          ctx.restore();
+          try { ctx.letterSpacing = '0px'; } catch (e) {}
+
+          // two short lines at the foot of the panel
+          ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+          ctx.fillStyle = INK;
+          ctx.font = '700 25px "Gabarito", sans-serif';
+          ctx.fillText('Front-end developer. From Figma to clean code.', cx, TH * 0.888);
+          ctx.font = '500 23px "Gabarito", sans-serif';
+          var link = 'See my work';
+          ctx.fillText(link, cx, TH * 0.94);
+          var lw = ctx.measureText(link).width;
+          ctx.fillRect(cx - lw / 2, TH * 0.94 + 6, lw, 2);
+          ctx.textAlign = 'left';
+        }
+
+        /* ============ Slide 2: Design to Code ============
+           Layout from "Light in Form" in the video: a full-bleed dark photo
+           (laptop on a stone plinth), a huge condensed orange headline, three
+           small caps lines, a moiré swatch and an orange bar. The laptop
+           screen shows a landing page; the lens reveals the code behind it. */
+        var ORANGE2 = '#FF4F12';
+        var slide2Img = new Image(), slide2OK = false;
+        slide2Img.onload = function () { slide2OK = true; if (booted && currentSlide === 1) drawActive(); };
+        slide2Img.src = '../../assets/liquid-slide2.webp';
+        /* Layar hijau di foto laptop (px foto 1376×768, diukur dari gambarnya),
+           ditambah 2–3 px supaya sisa hijau JPEG di tepi ikut tertutup. Di layar tampil desain
+           (ManageBac); di dalam lensa layar yang sama menampilkan kodenya. */
+        var SCREEN = { x0: 706, y0: 176, x1: 1182, y1: 475 };
+        var designImg = new Image(), designOK = false;
+        designImg.onload = function () { designOK = true; if (booted && currentSlide === 1) drawActive(); };
+        designImg.src = '../../assets/faria-managebac.webp';
+        var glowAmt = 1;  // layar menyala saat slide masuk (0 = mati)
+
+        var CODE = [
+          '<header class="nav">',
+          '  <a class="logo" href="/">ManageBac+</a>',
+          '  <nav>',
+          '    <a href="#solutions">Solutions</a>',
+          '    <a href="#learn">Learn</a>',
+          '    <a href="/blog">Blog</a>',
+          '  </nav>',
+          '  <a class="btn btn--dark" href="/demo">Get a Demo</a>',
+          '</header>',
+          '',
+          '<section class="hero">',
+          '  <h1>Discover our <br>Next-Generation Platform</h1>',
+          '  <p>From curriculum to communication, a smarter',
+          '     way to run your school.</p>',
+          '  <a class="btn btn--ghost" href="/guide">Download the Guide</a>',
+          '  <a class="btn btn--dark" href="/demo">Get a Demo →</a>',
+          '</section>',
+          '',
+          '.hero {',
+          '  display: grid;',
+          '  place-items: center;',
+          '  padding: clamp(4rem, 10vw, 8rem) 1.5rem;',
+          '  background: linear-gradient(120deg, #f9a8d4, #fdba74);',
+          '}'
+        ];
+        var SYN = { tag: '#FF7B72', attr: '#79C0FF', str: '#A5D6FF', text: '#E6EDF3', sel: '#D2A8FF', prop: '#79C0FF', val: '#FFA657', punc: '#8B949E' };
+
+        // tiny highlighter: HTML lines and CSS lines, enough for the snippet above
+        function tokens(line) {
+          var out = [], m, re;
+          if (/^\s*</.test(line) || /^\s+[A-Za-z]/.test(line) && line.indexOf(':') < 0) {
+            re = /(<\/?[\w-]+)|([\w-]+)(=)|("[^"]*")|(>)|(\s+|[^<>"=\s]+|=)/g;
+            while ((m = re.exec(line))) {
+              if (m[1]) out.push([m[1], SYN.tag]);
+              else if (m[2]) { out.push([m[2], SYN.attr]); out.push(['=', SYN.punc]); }
+              else if (m[4]) out.push([m[4], SYN.str]);
+              else if (m[5]) out.push([m[5], SYN.tag]);
+              else out.push([m[6], SYN.text]);
+            }
+          } else if (/^\s+[\w-]+:/.test(line)) {
+            m = /^(\s+)([\w-]+)(:)(.*)$/.exec(line);
+            out.push([m[1], SYN.text], [m[2], SYN.prop], [m[3], SYN.punc], [m[4], SYN.val]);
+          } else {
+            out.push([line, /[{}]/.test(line) ? SYN.sel : SYN.text]);
+          }
+          return out;
+        }
+
+        function drawCode(x, y, w, h) {
+          ctx.fillStyle = '#0D1117'; ctx.fillRect(x, y, w, h);
+          // editor tab bar
+          ctx.fillStyle = '#161B22'; ctx.fillRect(x, y, w, 30);
+          var dots = ['#FF5F57', '#FEBC2E', '#28C840'];
+          for (var d = 0; d < 3; d++) { ctx.fillStyle = dots[d]; ctx.beginPath(); ctx.arc(x + 16 + d * 15, y + 15, 4.5, 0, Math.PI * 2); ctx.fill(); }
+          ctx.fillStyle = '#0D1117'; ctx.fillRect(x + 70, y + 4, 120, 26);
+          ctx.fillStyle = '#E6EDF3'; ctx.font = '400 13px "JetBrains Mono", monospace';
+          ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+          ctx.fillText('hero.html', x + 84, y + 17);
+          var lh = 17.5, top = y + 30 + 14;
+          ctx.font = '400 13.5px "JetBrains Mono", monospace';
+          for (var i = 0; i < CODE.length; i++) {
+            var ly = top + i * lh;
+            if (ly > y + h - 8) break;
+            ctx.fillStyle = '#484F58';
+            ctx.textAlign = 'right';
+            ctx.fillText(String(i + 1), x + 32, ly);
+            ctx.textAlign = 'left';
+            var cx = x + 46, tk = tokens(CODE[i]);
+            for (var t = 0; t < tk.length; t++) {
+              ctx.fillStyle = tk[t][1];
+              ctx.fillText(tk[t][0], cx, ly);
+              cx += ctx.measureText(tk[t][0]).width;
+            }
+          }
+        }
+
+        function drawDesign(x, y, w, h) {
+          ctx.fillStyle = '#FFFFFF'; ctx.fillRect(x, y, w, h);
+          if (!designOK) return;
+          var sc = Math.max(w / designImg.width, h / designImg.height);
+          var dw = designImg.width * sc, dh = designImg.height * sc;
+          ctx.drawImage(designImg, x + (w - dw) / 2, y, dw, dh);
+        }
+
+        function drawSlide2Photo() {
+          if (slide2OK) {
+            var sc = Math.max(TW / slide2Img.width, TH / slide2Img.height);
+            var dw = slide2Img.width * sc, dh = slide2Img.height * sc;
+            var ox = (TW - dw) / 2, oy = (TH - dh) / 2;
+            ctx.drawImage(slide2Img, ox, oy, dw, dh);
+            var sx = ox + SCREEN.x0 * sc, sy = oy + SCREEN.y0 * sc;
+            var sw = (SCREEN.x1 - SCREEN.x0) * sc, sh = (SCREEN.y1 - SCREEN.y0) * sc;
+            ctx.fillStyle = '#050505'; ctx.fillRect(sx, sy, sw, sh);   // screen off
+            ctx.save();
+            ctx.beginPath(); ctx.rect(sx, sy, sw, sh); ctx.clip();
+            ctx.globalAlpha = glowAmt;
+            if (colorPass) drawCode(sx, sy, sw, sh); else drawDesign(sx, sy, sw, sh);
+            ctx.restore();
+            return;
+          }
+          // placeholder: dark room, a plinth and a soft object where the photo goes
+          var g = ctx.createRadialGradient(TW * 0.76, TH * 0.45, 20, TW * 0.76, TH * 0.45, TW * 0.55);
+          g.addColorStop(0, '#202020'); g.addColorStop(1, '#050505');
+          ctx.fillStyle = g; ctx.fillRect(0, 0, TW, TH);
+          ctx.fillStyle = '#151515';
+          ctx.fillRect(TW * 0.58, TH * 0.66, TW * 0.42, TH * 0.27);
+          ctx.fillStyle = '#1d1d1d';
+          ctx.fillRect(TW * 0.58, TH * 0.66, TW * 0.42, 6);
+          ctx.strokeStyle = 'rgba(255,255,255,0.18)'; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.ellipse(TW * 0.775, TH * 0.43, 190, 150, 0, Math.PI, 0); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(TW * 0.775 - 190, TH * 0.43); ctx.lineTo(TW * 0.775 + 190, TH * 0.43); ctx.stroke();
+          ctx.strokeRect(TW * 0.775 - 30, TH * 0.43, 60, TH * 0.66 - TH * 0.43);
+          ctx.fillStyle = 'rgba(255,255,255,0.35)';
+          ctx.font = '500 20px "Gabarito", sans-serif';
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText('assets/liquid-slide2.webp  ·  1920 × 1080', TW * 0.79, TH * 0.8);
+        }
+
+        function drawMoire(x, y, w, h) {
+          ctx.save();
+          ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+          ctx.fillStyle = '#0b0b0b'; ctx.fillRect(x, y, w, h);
+          ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.lineWidth = 1.6;
+          // fan of fine arcs from a centre far below-left, filling the swatch
+          var cx = x - w * 0.5, cy = y + h * 2.6;
+          for (var r = h * 1.4; r < h * 4.6; r += 7) {
+            ctx.beginPath(); ctx.arc(cx, cy, r, -Math.PI * 0.75, -Math.PI * 0.05); ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        function drawScene2() {
+          drawSlide2Photo();
+
+          // left side kept dark so the headline reads over any photo
+          var shade = ctx.createLinearGradient(0, 0, TW * 0.6, 0);
+          shade.addColorStop(0, 'rgba(0,0,0,0.75)'); shade.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = shade; ctx.fillRect(0, 0, TW * 0.6, TH);
+
+          var L = 56;
+          // top row
+          ctx.textBaseline = 'middle';
+          ctx.fillStyle = '#FFFFFF';
+          ctx.font = '900 46px "Gabarito", sans-serif';
+          ctx.textAlign = 'left';
+          ctx.fillText('//', L, 50);
+          ctx.font = '500 21px "Gabarito", sans-serif';
+          ctx.fillStyle = 'rgba(255,255,255,0.85)';
+          ctx.fillText('02', L, 130);
+          ctx.textAlign = 'center';
+          ctx.fillStyle = 'rgba(255,255,255,0.6)';
+          ctx.fillText('Move your pointer.', TW / 2, 46);
+          ctx.textAlign = 'right';
+          var ra = 'Portfolio // ', rb = 'Liquid Lens';
+          var wb = ctx.measureText(rb).width;
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillText(rb, TW - L, 46);
+          ctx.fillStyle = 'rgba(255,255,255,0.6)';
+          ctx.fillText(ra, TW - L - wb, 46);
+
+          // headline: huge condensed orange, slides in with an outline ghost
+          var hWords = ['DESIGN', 'TO CODE'];
+          var hSize = 300;
+          var hFont = function (z) { return '800 ' + z + 'px "Barlow Condensed", "Arial Narrow", sans-serif'; };
+          ctx.font = hFont(hSize);
+          for (var hi = 0; hi < hWords.length; hi++) {
+            var hw = ctx.measureText(hWords[hi]).width;
+            if (hw > TW * 0.5) { hSize = Math.floor(hSize * TW * 0.5 / hw); ctx.font = hFont(hSize); }
+          }
+          var lh = Math.round(hSize * 0.8);
+          var y1 = TH * 0.535;
+          ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+          ctx.save();
+          ctx.beginPath(); ctx.rect(0, 0, TW * 0.62, TH); ctx.clip();
+          if (headOff < -1) {
+            ctx.strokeStyle = ORANGE2; ctx.lineWidth = 3;
+            for (var hk = 0; hk < hWords.length; hk++) ctx.strokeText(hWords[hk], L - 6 + headOff * 0.45, y1 + lh * hk);
+          }
+          ctx.fillStyle = ORANGE2;
+          for (var hj = 0; hj < hWords.length; hj++) ctx.fillText(hWords[hj], L - 6 + headOff, y1 + lh * hj);
+          ctx.restore();
+
+          // three small caps lines + dash
+          ctx.font = '500 19px "Gabarito", sans-serif';
+          ctx.fillStyle = 'rgba(255,255,255,0.62)';
+          try { ctx.letterSpacing = '1px'; } catch (e) {}
+          var sub = ['FIGMA TO FRONT-END.', 'PIXEL-PERFECT, RESPONSIVE.', 'REACT · VUE · LARAVEL.', '–'];
+          for (var si = 0; si < sub.length; si++) ctx.fillText(sub[si], L, TH * 0.81 + si * 28);
+          try { ctx.letterSpacing = '0px'; } catch (e) {}
+
+          drawMoire(TW * 0.428, TH * 0.78, TW * 0.218, TH * 0.15);
+
+          // orange bar
+          ctx.fillStyle = ORANGE2;
+          ctx.fillRect(0, TH * 0.93, TW, TH * 0.07);
+          ctx.fillStyle = '#0A0A0A';
+          ctx.font = '700 42px "Barlow Condensed", "Arial Narrow", sans-serif';
+          ctx.textBaseline = 'middle';
+          ctx.textAlign = 'left';
+          ctx.fillText('SEE SELECTED WORK', L, TH * 0.966);
+          ctx.textAlign = 'right';
+          ctx.fillText('NEXT  →', TW - L, TH * 0.966);
+          ctx.textAlign = 'left';
+        }
+
+        /* Draw whichever slide is active into the base canvas and
+           re-upload it as the lens texture, so the liquid refracts
+           the slide the visitor is actually looking at. */
+        function drawActive() {
+          for (var pass = 0; pass < 2; pass++) {
+            colorPass = pass === 1;
+            ctx = colorPass ? colCtx : baseCtx;
+            if (currentSlide === 0) drawScene(photoOK ? photoImg : null);
+            else drawScene2();
+          }
+          ctx = baseCtx; colorPass = false;
+          if (tex) tex.needsUpdate = true;
+        }
+
+        /* ============ 2. Three.js + liquid glass shader ============ */
+        var renderer, scene, camera, material, tex;
+        /* Setelan lensa per slide (di video tiap slide punya kaca sendiri):
+           gloss = kaca gelap mengilap, mag = pembesaran tengah, edge = tepi tebal
+           yang meregangkan isi ke pinggir, size = skala ukuran lensa,
+           blob = seberapa jauh bentuknya dari bulat. */
+        var LENS = [
+          { gloss: 0, mag: 0.70, edge: 0.2, size: 1.0, blob: 0.95 },
+          { gloss: 1, mag: 0.82, edge: 1.0, size: 1.12, blob: 1.05 }
+        ];
+        var lensScale = 1, shrinkStart = -1, growStart = -1, holdUntil = 0;
+        var SHRINK_DUR = 380, GROW_DUR = 850;
+        var glStart = 0;
+        var headStart = -1, HEAD_FROM = -PX * 0.75, HEAD_DUR = 720;
+        var ready = false;
+
+        // pointer + liquid state (uv space, y up)
+        var target = { x: 0.38, y: 0.50 };  // idle-drift anchor (lissajous)
+        var pointer = { x: 0.38, y: 0.50 }; // raw pointer position
+        var pointerPrev = { x: 0.38, y: 0.50 };
+        var ptrVelSm = { x: 0, y: 0 };      // smoothed pointer velocity (uv / second)
+        var offSm = { x: 0, y: 0 };         // smoothed drag offset: how far the
+                                            // blob centre sits BEHIND the pointer
+        var pinchSm = { x: 0, y: 0 };       // smoothed wrinkle (pinch) offset
+                                            // from the blob centre toward the
+                                            // leading edge, in uv units
+        var pos = { x: 0.38, y: 0.50 };   // spring-driven blob centre
+        var pvel = { x: 0, y: 0 };        // spring velocity (uv / second)
+        var dirSm = { x: 1, y: 0 };
+        var axSm = { x: 1, y: 0 };        // stretch axis (aspect space, sign-free)       // slowly-turning stretch direction
+        var spdEnv = 0;                   // speed envelope 0..1 (fast attack, slow release)
+        var phase = 0;                    // rim wobble phase; runs faster while moving
+        var bodySm = { x: 0, y: 0 };      // body-mass centre offset from the
+                                          // anchor (uv): trails BEHIND the
+                                          // motion on its own softer spring,
+                                          // capped at ~0.30R, so the drop's
+                                          // bulk lags while the front leads
+        var bodyVel = { x: 0, y: 0 };     // body spring velocity
+        var melar = 0, melarVel = 0;      // elastic stretch amount (spring):
+                                          // 1 = full stretch along the motion,
+                                          // may dip slightly below 0 (squash)
+                                          // as the jelly wobble settles
+        var lastMove = -10000;
+        var follow = 0;                   // 0 = idle drift, 1 = glued to the pointer (eased)
+        var alignSm = 1;                  // how well the motion matches the stretch axis
+
+        var vertexShader = [
+          'varying vec2 vUv;',
+          'void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }'
+        ].join('\n');
+
+        var fragmentShader = [
+          'precision highp float;',
+          'varying vec2 vUv;',
+          'uniform sampler2D uTex;',
+          'uniform vec2 uMouse;',     // uv, y up
+          'uniform vec2 uPinch;',     // wrinkle point in uv (relative to blob centre)
+          'uniform vec2 uBody;',      // body-mass centre offset in uv (relative to anchor)
+          'uniform float uMelar;',    // elastic stretch amount: 1 = full stretch
+          'uniform vec2 uVel;',       // stretch direction * speed envelope
+          'uniform vec2 uDir;',       // smoothed, always-normalised travel direction
+          'uniform float uStretch;',  // speed envelope 0..1
+          'uniform float uTime;',
+          'uniform float uAspect;',   // width / height of stage
+          'uniform float uRadius;',   // base blob radius in y units
+          'uniform vec3 uTint;',      // glass tint colour of the active slide
+          'uniform float uTintAmt;',  // glass tint strength of the active slide
+          'uniform float uAlpha;',    // fade-in of the whole lens on load
+          'uniform vec3 uCoverCol;',  // colour of the slide-change fade
+          'uniform float uGloss;',    // 0 = clear lens (slide 1), 1 = dark glossy glass (slide 2)
+          'uniform float uMag;',      // centre magnification factor (smaller = stronger zoom)
+          'uniform float uEdge;',
+          'uniform float uBlob;',     // how far from round the outline gets     // thick-rim stretch: content smeared out toward the edge
+          'uniform float uCoverIn;',  // 1 = cover colour also fills the lens (old slide only)
+          'uniform float uCover;',    // its opacity, so the drop is covered too
+          '',
+          '// Amorphous blob SDF in aspect-corrected space around the centre.',
+          '// The silhouette breathes with LOW-frequency lobes only (1, 2',
+          '// and 3 gentle undulations around the whole outline, small',
+          '// amplitude, slow rates): one or two large soft curves per',
+          '// side, like a real droplet outline, never a ripple train.',
+          '// A smaller satellite drop orbits it and is smooth-unioned in',
+          '// (metaball), bulging out of the silhouette and, while moving,',
+          '// lagging behind as a trailing lump. This SDF shapes ONLY the',
+          '// silhouette, the rim light and the shadow; the interior',
+          '// refraction below is a separate smooth height field and does',
+          '// not inherit any of this waviness.',
+          '// Stretch frame: the drop lengthens along the (smoothed) direction',
+          '// of travel and narrows across it, like the pebble in the video.',
+          'vec2 toFrame(vec2 v){',
+          '  vec2 perp = vec2(-uDir.y, uDir.x);',
+          '  float sxF = 1.0 + 0.62 * uMelar;',
+          '  float syF = 1.0 - 0.20 * uMelar;',
+          '  return vec2(dot(v, uDir) / sxF, dot(v, perp) / syF);',
+          '}',
+          '',
+          '// Silhouette: a rounded pebble (superellipse) with slow, low lobes.',
+          '// No satellite drop, no teardrop tail: when dragged it simply',
+          '// becomes a longer smooth capsule along the motion.',
+          'float blobSdf(vec2 p){',
+          '  vec2 pb = p - uBody * vec2(uAspect, 1.0);',
+          '  vec2 q = toFrame(pb);',
+          '  // round at rest (n = 2), a little squarer only while stretched,',
+          '  // so a change of travel axis never shows as a turning shape',
+          '  float n = 2.0 + 0.6 * clamp(uMelar, 0.0, 1.0);',
+          '  vec2 a = abs(q) + 1e-5;',
+          '  float dist = pow(pow(a.x, n) + pow(a.y, n), 1.0 / n);',
+          '  // lobes measured in screen space and only breathing in place',
+          '  // (standing waves), never travelling around the outline',
+          '  float ang = atan(pb.y, pb.x);',
+          '  // Amorphous pebble: big low lobes (bean, three-corner, one-sided',
+          '  // bulge) whose strengths swell and fade at unrelated slow rates,',
+          '  // so the outline keeps morphing. Each pair of terms trades',
+          '  // weight back and forth instead of drifting, so it never spins.',
+          '  float wob = (0.11 + 0.05 * sin(uTime * 0.41 + 0.3)) * cos(2.0 * ang - 0.9)',
+          '            + 0.06 * sin(uTime * 0.29 + 1.9) * sin(2.0 * ang + 0.4)',
+          '            + (0.065 + 0.035 * sin(uTime * 0.53 + 2.4)) * cos(3.0 * ang + 1.3)',
+          '            + 0.045 * sin(uTime * 0.37 + 0.8) * sin(3.0 * ang - 0.5)',
+          '            + (0.05 + 0.03 * sin(uTime * 0.23 + 4.0)) * cos(ang + 2.2)',
+          '            + 0.025 * sin(uTime * 0.61 + 1.1) * cos(4.0 * ang + 0.7);',
+          '  wob *= uBlob * (0.9 + 0.12 * uStretch);',
+          '  float r0 = uRadius * (1.0 + wob);',
+          '  float syF = 1.0 - 0.20 * uMelar;',
+          '  return (dist - r0) * syF;',
+          '}',
+          '',
+          'void main(){',
+          '  vec2 uv = vUv;',
+          '  vec2 p = (uv - uMouse);',
+          '  p.x *= uAspect;',
+          '',
+          '  float sdf = blobSdf(p);',
+          '  float inside = 1.0 - smoothstep(-uRadius * 0.012, uRadius * 0.012, sdf);',
+          '',
+          '  // silhouette normal from the SDF gradient: used ONLY for the',
+          '  // rim light and the hair-thin rim fringe below, never to',
+          '  // displace the interior',
+          '  float e = 0.006;',
+          '  vec2 grad = vec2(blobSdf(p + vec2(e, 0.0)) - blobSdf(p - vec2(e, 0.0)),',
+          '                   blobSdf(p + vec2(0.0, e)) - blobSdf(p - vec2(0.0, e)));',
+          '  vec2 nrm = length(grad) > 0.00001 ? normalize(grad) : vec2(0.0);',
+          '  vec2 nrmUv = vec2(nrm.x / uAspect, nrm.y);',
+          '',
+          '  // Optical centre of the droplet = the wrinkle (pinch) point.',
+          '  // uPinch arrives in uv relative to the blob centre; it rides',
+          '  // toward the leading edge while the drop is dragged and',
+          '  // relaxes back to the centre at rest. Convert to aspect space.',
+          '  vec2 pp = uPinch * vec2(uAspect, 1.0);',
+          '  vec2 pw = p - pp;',
+          '  float pwD = length(pw);',
+          '  vec2 pwDir = pwD > 0.0001 ? pw / pwD : vec2(0.0);',
+          '',
+          '  // ===== Interior refraction: a smooth convex droplet lens =====',
+          '  // The droplet is a height field: a spherical cap over a disc',
+          '  // centred on the wrinkle point. h(rho) = 0.5(1 + cos(pi*rho))',
+          '  // smooth, convex and monotonic, and the UV displacement is',
+          '  // its gradient: purely radial around the wrinkle point, zero',
+          '  // at the centre, growing smoothly toward the rim, then easing',
+          '  // out through one gentle falloff. There is NO sinusoidal or',
+          '  // ripple term anywhere in the interior and no second centre',
+          '  // to blend between, so letters under the drop magnify and bow',
+          '  // gently, staying letter-shaped, exactly like type seen',
+          '  // through a real water droplet, instead of folding into',
+          '  // zigzag heat-wave columns.',
+          '  float lensR = uRadius * 1.30;',
+          '  float rhoRaw = length(toFrame(pw)) / lensR;',
+          '  float rho = clamp(rhoRaw, 0.0, 0.97);',
+          '  float hgt = 0.5 * (1.0 + cos(rho * 3.14159));',
+          '  float slope = 1.5708 * sin(rho * 3.14159);',
+          '  float fall = 1.0 - smoothstep(0.85, 1.30, rhoRaw);',
+          '  vec2 refrAsp = pwDir * slope * fall * inside;',
+          '  // Magnification like the video: the middle of the drop shows',
+          '  // what is under it ~1.4x larger, easing back to 1x at the rim.',
+          '  float mag = mix(1.0, uMag, hgt);',
+          '  vec2 magAsp = pp + pw * mag;',
+          '  vec2 sampleUv = uMouse + vec2(magAsp.x / uAspect, magAsp.y);',
+          '  sampleUv -= vec2(refrAsp.x / uAspect, refrAsp.y) * uRadius * 0.05;',
+          '',
+          '  // ===== Rim band: glass edge + rainbow dispersion =====',
+          '  // Everything in this section lives ONLY in a thin band just',
+          '  // inside the silhouette. depthR is the distance from the',
+          '  // edge in units of R (0 at the edge itself, growing',
+          '  // inward); the band spans roughly the outer 0.15R and',
+          '  // falls off smoothly, so the interior keeps the clean',
+          '  // cosine-lens refraction above, with no colour fringe.',
+          '  float depthR = clamp(-sdf / uRadius, 0.0, 1.0);',
+          '  float bandT = clamp(depthR / 0.15, 0.0, 1.0);',
+          '  float rimBand = (1.0 - smoothstep(0.55, 1.0, bandT)) * inside;',
+          '  vec2 lightDir = normalize(vec2(-0.55, 0.83));',
+          '',
+          '  // Glass edge thickening: right inside the rim the droplet',
+          '  // wall is at its thickest, so the background bends harder',
+          '  // there than anywhere else in the drop. The extra bend is',
+          '  // radial, along the silhouette normal, peaks mid-band and',
+          '  // eases back to zero at the edge line and the interior.',
+          '  float bendProfile = sin(bandT * 3.14159);',
+          '  sampleUv += nrmUv * bendProfile * rimBand * 0.010;',
+          '',
+          '  // Thick rounded rim: across the outer ~70% of the drop the',
+          '  // sample is pulled inward along the edge normal, so what sits',
+          '  // under the rim is stretched out toward the edge (slide 2).',
+          '  float edgeProf = pow(1.0 - clamp(-sdf / uRadius / 0.70, 0.0, 1.0), 1.6) * inside;',
+          '  sampleUv -= nrmUv * edgeProf * uEdge * uRadius * 0.42;',
+          '',
+          '  vec3 col = texture2D(uTex, sampleUv).rgb;',
+          '  vec3 coverC = uCoverCol;',
+          '',
+          '  // Rainbow dispersion, rim only: the background is sampled',
+          '  // five times along the rim normal, with offsets that grow',
+          '  // toward the outer edge, and each tap is weighted by a',
+          '  // spectral colour, so content crossing the rim smears',
+          '  // into a thin continuous rainbow (red, orange, yellow,',
+          '  // green, blue) that follows the blob outline in real',
+          '  // time, like light dispersing through the edge of real',
+          '  // glass or a water droplet. It is blended in by rimBand',
+          '  // alone, so it can never leak into the interior.',
+          '  if (rimBand > 0.003) {',
+          '    float dispAmt = mix(0.011, 0.0035, bandT) * (1.0 + 0.9 * uGloss);',
+          '    vec3 specCol = vec3(0.0);',
+          '    vec3 specW = vec3(0.0);',
+          '    for (int i = 0; i < 5; i++) {',
+          '      float ft = float(i) / 4.0;',
+          '      vec3 sw = 0.5 + 0.5 * cos(6.28318 * (ft + vec3(0.0, 0.33, 0.67)));',
+          '      specCol += texture2D(uTex, sampleUv + nrmUv * (ft - 0.5) * 2.0 * dispAmt).rgb * sw;',
+          '      specW += sw;',
+          '    }',
+          '    specCol /= specW;',
+          '    col = mix(col, specCol, rimBand * 0.85);',
+          '  }',
+          '',
+          '  col = mix(col, coverC, uCover * uCoverIn);',
+          '',
+          '  // Iridescent sheen on the glass band itself: a faint',
+          '  // spectral tint whose hue runs across the band depth and',
+          '  // whose strength follows how the rim faces the light, so',
+          '  // a whisper of rainbow reads along the whole outline,',
+          '  // even over flat background. Kept faint: glass, not paint.',
+          '  float facing = 0.35 + 0.65 * (0.5 + 0.5 * dot(nrm, lightDir));',
+          '  vec3 sheenCol = 0.5 + 0.5 * cos(6.28318 * (bandT * 0.85 + vec3(0.0, 0.33, 0.67)));',
+          '  col += (sheenCol - 0.5) * rimBand * facing * 0.20;',
+          '',
+          '',
+          '  // faint glass tint: warm on slide 1, neutralised on the',
+          '  // dark slide 2 so the drop reads as clear glass there;',
+          '  // the content behind must stay readable either way',
+          '  vec3 tint = uTint;',
+          '  col = mix(col, col * tint, inside * uTintAmt);',
+          '  col += inside * hgt * 0.022;',
+          '',
+          '  // glossy highlight from the height field itself: the cap',
+          '  // surface normal tilts radially away from the wrinkle point,',
+          '  // so the bright patch sits up-left of the optical centre and',
+          '  // travels with it. Broad and soft: a sheen on a smooth dome,',
+          '  // not a crease glint.',
+          '  vec3 snrm = normalize(vec3(pwDir * slope * 0.45, 1.0));',
+          '  vec3 ldir = normalize(vec3(-0.45, 0.62, 0.66));',
+          '  float sheen = pow(max(dot(snrm, ldir), 0.0), 18.0);',
+          '  col += sheen * inside * fall * 0.16;',
+          '',
+          '  // Glass rim light, following the silhouette contour via',
+          '  // the SDF normal: a broad specular arc where the edge',
+          '  // faces the light, a tighter brighter streak inside the',
+          '  // band (the grazing rim of real glass catches the light',
+          '  // hardest), a crisp bright edge line so the liquid reads',
+          '  // as a distinct sheet of glass against the background,',
+          '  // and a faint dark edge on the shadow side.',
+          '  float rimF = (1.0 - smoothstep(0.02, 0.30, abs(sdf + uRadius * 0.04) / uRadius)) * inside;',
+          '  float spec = pow(max(dot(nrm, lightDir), 0.0), 3.0) * rimF;',
+          '  col += spec * 0.38;',
+          '  float glassHi = pow(max(dot(nrm, lightDir), 0.0), 7.0) * rimBand;',
+          '  col += glassHi * 0.30;',
+          '  float edgeLine = (1.0 - smoothstep(0.0, 0.028, abs(sdf) / uRadius)) * (0.35 + 0.65 * max(dot(nrm, lightDir), 0.0));',
+          '  col = mix(col, vec3(1.02), edgeLine * (0.22 + 0.25 * uGloss));',
+          '  // dark glossy glass (slide 2): darks deepen, lights stay bright,',
+          '  // and one crisp white arc hugs the edge on the lit side',
+          '  float lum = dot(col, vec3(0.299, 0.587, 0.114));',
+          '  col *= mix(1.0, 0.55 + 0.6 * lum, uGloss * inside);',
+          '  col += vec3(0.05, 0.048, 0.045) * uGloss * inside * (0.6 + 0.4 * hgt);',
+          '  float band = exp(-pow((depthR - 0.17) / 0.06, 2.0));',
+          '  float lit = pow(max(dot(nrm, lightDir), 0.0), 3.0);',
+          '  col = mix(col, vec3(1.0), clamp(band * lit * uGloss * inside * 0.85, 0.0, 0.85));',
+          '  float darkLine = 1.0 - smoothstep(0.0, 0.022, abs(sdf + uRadius * 0.03) / uRadius);',
+          '  col = mix(col, col * 0.5, darkLine * inside * 0.45);',
+          '  float shade = pow(max(dot(nrm, -lightDir), 0.0), 2.0) * rimF;',
+          '  col = mix(col, col * 0.88, shade * 0.45);',
+          '',
+          '  // soft shadow just under the blob, same SDF, offset centre',
+          '  float sdfS = blobSdf(p - vec2(0.045, -0.040));',
+          '  float shadowF = 1.0 - smoothstep(0.0, uRadius * 0.55, sdfS);',
+          '  float shadow = shadowF * 0.06;',
+          '  col = mix(col, col * 0.85, shadow * (1.0 - inside));',
+          '',
+          '  // Alpha: opaque inside the blob, a faint shadow halo just',
+          '  // outside it, and fully transparent everywhere else, so the',
+          '  // DOM slide beneath (with the real <img> photo) always',
+          '  // shows through and can never be blanked by this layer.',
+          '  float alpha = max(inside, shadowF * 0.06 * (1.0 - inside)) * uAlpha;',
+          '  gl_FragColor = vec4(col, alpha);',
+          '}'
+        ].join('\n');
+
+        function initGL() {
+          if (!window.THREE) throw new Error('three missing');
+          renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, premultipliedAlpha: false, powerPreference: 'high-performance' });
+          if (!renderer) throw new Error('no webgl');
+          renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+          renderer.setClearColor(0x000000, 0);
+          renderer.domElement.className = 'gl-canvas';
+          stage.appendChild(renderer.domElement);
+
+          scene = new THREE.Scene();
+          camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+          tex = new THREE.CanvasTexture(colCanvas);
+          tex.minFilter = THREE.LinearFilter;
+          tex.generateMipmaps = false;
+
+          material = new THREE.ShaderMaterial({
+            vertexShader: vertexShader,
+            fragmentShader: fragmentShader,
+            uniforms: {
+              uTex: { value: tex },
+              uMouse: { value: new THREE.Vector2(pos.x, pos.y) },
+              uPinch: { value: new THREE.Vector2(0, 0) },
+              uBody: { value: new THREE.Vector2(0, 0) },
+              uMelar: { value: 0 },
+              uVel: { value: new THREE.Vector2(0, 0) },
+              uDir: { value: new THREE.Vector2(1, 0) },
+              uStretch: { value: 0 },
+              uTime: { value: 0 },
+              uAspect: { value: 16 / 9 },
+              uRadius: { value: 0.215 },
+              uTint: { value: new THREE.Vector3(1.05, 1.02, 0.85) },
+              uTintAmt: { value: 0.03 },
+              uAlpha: { value: 0 },
+              uCoverCol: { value: new THREE.Vector3(1, 1, 1) },
+              uCover: { value: 0 },
+              uGloss: { value: 0 },
+              uMag: { value: 0.70 },
+              uEdge: { value: 0.2 },
+              uBlob: { value: 0.8 },
+              uCoverIn: { value: 1 }
+            },
+            depthTest: false, depthWrite: false, transparent: true
+          });
+          var mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material);
+          mesh.frustumCulled = false;
+          scene.add(mesh);
+          resize();
+          ready = true;
+          glStart = performance.now();
+        }
+
+        /* Position the DOM photo <img> inside its slot with exactly
+           the cover-crop maths drawScene uses for the texture, so the
+           DOM photo and the lens sampling line up pixel for pixel at
+           every stage size. Falls back to CSS object-fit until the
+           image's natural size is known. */
+        function layoutPhoto() {
+          var iw = photoImg.naturalWidth, ih = photoImg.naturalHeight;
+          if (!iw || !ih) return;
+          var pw = photoWrap.clientWidth, ph = photoWrap.clientHeight;
+          if (pw < 2 || ph < 2) return;
+          var scale = Math.max(pw / iw, ph / ih) * 1.03;
+          var dw = iw * scale, dh = ih * scale;
+          photoImg.style.width = dw + 'px';
+          photoImg.style.height = dh + 'px';
+          photoImg.style.left = ((pw - dw) * 0.5) + 'px';
+          photoImg.style.top = ((ph - dh) * 0.10) + 'px';
+        }
+
+        function resize() {
+          layoutPhoto();
+          if (!renderer) return;
+          var w = stage.clientWidth, h = stage.clientHeight;
+          if (w < 2 || h < 2) return;
+          renderer.setSize(w, h, false);
+          material.uniforms.uAspect.value = w / h;
+        }
+        window.addEventListener('resize', resize);
+
+        /* ============ 3. Pointer + idle motion ============ */
+        function setTargetFromEvent(e) {
+          var rect = stage.getBoundingClientRect();
+          var cx = (e.touches ? e.touches[0].clientX : e.clientX);
+          var cy = (e.touches ? e.touches[0].clientY : e.clientY);
+          pointer.x = (cx - rect.left) / rect.width;
+          pointer.y = 1 - (cy - rect.top) / rect.height;
+          // pointer masuk lagi setelah diam: jangan hitung lompatan posisi sebagai kecepatan
+          if (performance.now() - lastMove > 300) {
+            pointerPrev.x = pointer.x; pointerPrev.y = pointer.y;
+            ptrVelSm.x = 0; ptrVelSm.y = 0;
+          }
+          lastMove = performance.now();
+        }
+        stage.addEventListener('pointermove', setTargetFromEvent, { passive: true });
+        stage.addEventListener('pointerdown', setTargetFromEvent, { passive: true });
+        stage.addEventListener('touchmove', setTargetFromEvent, { passive: true });
+
+        var clockStart = performance.now();
+        var lastFrame = performance.now();
+        function frame() {
+          requestAnimationFrame(frame);
+          if (!ready) return;
+          var now = performance.now();
+          var dt = Math.min((now - lastFrame) / 1000, 0.05);
+          lastFrame = now;
+          if (dt <= 0) dt = 0.016;
+          var t = (now - clockStart) / 1000;
+
+          // idle: drift in a wide lissajous path when the pointer rests,
+          // roaming across the headline and the photo edge like the video
+          var idle = now - lastMove > 2200;
+          var speed = reduced ? 0.35 : 1.0;
+          target.x = 0.44 + Math.sin(t * 0.42 * speed) * 0.30 + Math.sin(t * 0.9 * speed) * 0.05;
+          target.y = 0.52 + Math.sin(t * 0.31 * speed + 1.2) * 0.26;
+          /* Peralihan halus antara melayang dan mengikuti pointer: saat pointer
+             masuk, lensa meluncur ke pointer (~0,3 s) alih-alih loncat; saat
+             pointer diam, lensa pelan-pelan kembali melayang (~0,9 s). */
+          follow += ((idle ? 0 : 1) - follow) * (1 - Math.exp(-dt / (idle ? 0.9 : 0.3)));
+          // lensa baru menetap di tengah sebentar setelah pindah slide
+          if (now < holdUntil) { target.x = 0.5; target.y = 0.5; follow = 0; }
+          var followE = follow * follow * (3 - 2 * follow);
+          var engaged = !idle && follow > 0.97 && now >= holdUntil;
+
+          /* Pointer velocity, smoothed gently: how fast and which way
+             the pointer itself is being dragged right now. The smoothing
+             time is deliberately long, so the follow flows instead of
+             chasing every raw per-frame delta. */
+          var pvx = (pointer.x - pointerPrev.x) / dt;
+          var pvy = (pointer.y - pointerPrev.y) / dt;
+          pointerPrev.x = pointer.x; pointerPrev.y = pointer.y;
+          var kPv = 1 - Math.exp(-dt / 0.09);
+          ptrVelSm.x += (pvx - ptrVelSm.x) * kPv;
+          ptrVelSm.y += (pvy - ptrVelSm.y) * kPv;
+
+          /* Drag offset toward the pointer's direction of travel. It no
+             longer moves the drop itself; it only places the lens's optical
+             centre (pinch, below) toward the leading edge while dragging. */
+          var aspectNow = material.uniforms.uAspect.value;
+          var radiusNow = 0.215 * (aspectNow < 1 ? aspectNow / 0.92 : 1.0);
+          var spAsp = Math.sqrt(ptrVelSm.x * aspectNow * ptrVelSm.x * aspectNow + ptrVelSm.y * ptrVelSm.y);
+          var offTx = 0, offTy = 0;
+          if (spAsp > 0.02) {
+            var dirAx = ptrVelSm.x * aspectNow / spAsp;
+            var dirAy = ptrVelSm.y / spAsp;
+            var magAsp = radiusNow * 1.0 * Math.min(spAsp / 1.15, 1);
+            offTx = dirAx * magAsp / aspectNow; // aspect space -> uv space
+            offTy = dirAy * magAsp;
+          }
+          var kOff = 1 - Math.exp(-dt / 0.22);
+          offSm.x += (offTx - offSm.x) * kOff;
+          offSm.y += (offTy - offSm.y) * kOff;
+
+          /* Viscous follow, no momentum: the drop chases its anchor with a
+             first-order lag (like moving through thick liquid), so it can
+             never overshoot or swing back. While dragged it naturally trails
+             the pointer, so the pointer rides near its front edge; a hard
+             clamp keeps the pointer inside the drop on very fast moves.
+             pvel is measured from the actual movement, for the stretch. */
+          var anchorX = target.x + (pointer.x - target.x) * followE;
+          var anchorY = target.y + (pointer.y - target.y) * followE;
+          var prevX = pos.x, prevY = pos.y;
+          var kPos = 1 - Math.exp(-dt / (reduced ? 0.2 : 0.13));
+          pos.x += (anchorX - pos.x) * kPos;
+          pos.y += (anchorY - pos.y) * kPos;
+          if (engaged) {
+            var cdx = (pos.x - pointer.x) * aspectNow, cdy = pos.y - pointer.y;
+            var cDist = Math.sqrt(cdx * cdx + cdy * cdy);
+            var cMax = radiusNow * 0.9;
+            if (cDist > cMax && cDist > 0.0001) {
+              var cScale = cMax / cDist;
+              pos.x = pointer.x + (cdx * cScale) / aspectNow;
+              pos.y = pointer.y + cdy * cScale;
+            }
+          }
+          var kVel = 1 - Math.exp(-dt / 0.06);
+          pvel.x += ((pos.x - prevX) / dt - pvel.x) * kVel;
+          pvel.y += ((pos.y - prevY) / dt - pvel.y) * kVel;
+          var steps = dt > 0.02 ? 3 : 2;   // substeps for the stretch springs below
+          var sdt = dt / steps;
+
+          /* Speed envelope: swells and releases gradually, so the
+             teardrop stretch breathes like surface tension instead of
+             snapping with every frame's raw velocity. */
+          var spd = Math.sqrt(pvel.x * pvel.x + pvel.y * pvel.y); // uv / second
+          var envTarget = Math.min(spd * 0.5, 1);
+          var tau = envTarget > spdEnv ? 0.16 : 0.42;
+          spdEnv += (envTarget - spdEnv) * (1 - Math.exp(-dt / tau));
+
+          /* Stretch direction turns slowly, so when the pointer changes
+             direction the tail swings around behind the blob over
+             ~0.3 s instead of flipping to the other side at once. */
+          if (spd > 0.04) {
+            var kDir = 1 - Math.exp(-dt / 0.12);
+            dirSm.x += (pvel.x / spd - dirSm.x) * kDir;
+            dirSm.y += (pvel.y / spd - dirSm.y) * kDir;
+            var dl = Math.sqrt(dirSm.x * dirSm.x + dirSm.y * dirSm.y);
+            if (dl > 0.0001) { dirSm.x /= dl; dirSm.y /= dl; }
+            /* Sumbu panjang lensa (ruang aspek). Tanpa tanda: memanjang ke atas
+               sama dengan ke bawah, jadi berbalik arah tidak memutar lensa lewat
+               samping. Saat lensa masih bulat, sumbu langsung ikut arah baru. */
+            /* Ganti arah tidak memutar lensa: selama masih memanjang sumbunya
+               nyaris diam, dan makin jauh arah baru dari sumbu, makin lensa
+               mengempis jadi bulat. Setelah bulat, sumbu pindah seketika ke arah
+               baru lalu lensa memanjang lagi. */
+            var tax = pvel.x * aspectNow, tay = pvel.y;
+            var tl = Math.sqrt(tax * tax + tay * tay) || 1;
+            tax /= tl; tay /= tl;
+            var dotA = tax * axSm.x + tay * axSm.y;
+            if (dotA < 0) { tax = -tax; tay = -tay; dotA = -dotA; }
+            alignSm += (dotA - alignSm) * (1 - Math.exp(-dt / 0.05));
+            var kAx = 1 - Math.exp(-dt / (melar < 0.2 ? 0.03 : 0.8));
+            axSm.x += (tax - axSm.x) * kAx;
+            axSm.y += (tay - axSm.y) * kAx;
+            var al = Math.sqrt(axSm.x * axSm.x + axSm.y * axSm.y);
+            if (al > 0.0001) { axSm.x /= al; axSm.y /= al; }
+          } else {
+            alignSm += (1 - alignSm) * (1 - Math.exp(-dt / 0.1));
+          }
+
+          /* Wrinkle (pinch) point: the spot where the liquid creases
+             and its distortion gathers. It follows the SAME smoothed
+             drag offset as the leading edge: while dragging it sits
+             ~0.72 of the way from the centre toward the pointer
+             (about 0.55R out at full drag), and at rest it relaxes
+             back to the centre. Its own smoothing (tau ~0.28 s) keeps
+             the drift flowing, never snapping. */
+          var pinchTx = offSm.x * 0.72, pinchTy = offSm.y * 0.72;
+          var kPinch = 1 - Math.exp(-dt / 0.28);
+          pinchSm.x += (pinchTx - pinchSm.x) * kPinch;
+          pinchSm.y += (pinchTy - pinchSm.y) * kPinch;
+
+          /* Body lag + elastic stretch (melar): the drop's MASS does
+             not sit on the anchor. Driven by the blob's own speed
+             (so idle drift gets a proportional share too), the body
+             centre trails behind the direction of motion on its own
+             softer spring (omega ~5.8), capped
+             at ~0.15R, while a second spring stretches the shape
+             along the motion up to ~1.20x (and ~0.945x across).
+             Both springs are critically damped: when the drag stops
+             the drop simply eases back to its resting shape, like a
+             thick liquid, with no wobble or squash.
+             This is internal deformation around the anchor only:
+             pos, the pinch and the 1R pointer clamp above are
+             exactly as before, so the pointer can never detach. */
+          var spBody = Math.sqrt(pvel.x * aspectNow * pvel.x * aspectNow + pvel.y * pvel.y);
+          var drive = Math.min(spBody / 1.5, 1) * (reduced ? 0.35 : 1);
+          drive *= Math.pow(Math.max(alignSm - 0.15, 0) / 0.85, 2);
+          var dirAspX = dirSm.x * aspectNow, dirAspY = dirSm.y;
+          var dirAspL = Math.sqrt(dirAspX * dirAspX + dirAspY * dirAspY) || 1;
+          dirAspX /= dirAspL; dirAspY /= dirAspL;
+          var bodyMag = radiusNow * 0.15 * drive;
+          var bodyTx = -dirAspX * bodyMag / aspectNow;
+          var bodyTy = -dirAspY * bodyMag;
+          // cairan kental: kedua pegas teredam penuh, jadi tidak ada goyangan atau gepeng balik
+          var omB = reduced ? 4.5 : 5.8, zeB = 1.0;
+          var omM = reduced ? 5.5 : 7.5, zeM = 1.0;
+          for (var j = 0; j < steps; j++) {
+            bodyVel.x += (omB * omB * (bodyTx - bodySm.x) - 2 * zeB * omB * bodyVel.x) * sdt;
+            bodyVel.y += (omB * omB * (bodyTy - bodySm.y) - 2 * zeB * omB * bodyVel.y) * sdt;
+            bodySm.x += bodyVel.x * sdt;
+            bodySm.y += bodyVel.y * sdt;
+            melarVel += (omM * omM * (drive - melar) - 2 * zeM * omM * melarVel) * sdt;
+            melar += melarVel * sdt;
+          }
+          if (melar > 1.05) melar = 1.05;
+          if (melar < 0) melar = 0;
+          var bLenA = Math.sqrt(bodySm.x * aspectNow * bodySm.x * aspectNow + bodySm.y * bodySm.y);
+          if (bLenA > radiusNow * 0.40) {
+            var bS = radiusNow * 0.40 / bLenA;
+            bodySm.x *= bS; bodySm.y *= bS;
+          }
+
+          // rim ripples run faster while the liquid is agitated
+          phase += dt * (reduced ? 0.5 : 1.0) * (1 + spdEnv * 0.5);
+
+          var u = material.uniforms;
+          u.uAlpha.value = Math.min((now - glStart) / 900, 1);
+          u.uCover.value = transitioning ? (parseFloat(getComputedStyle(wipe).opacity) || 0) : 0;
+          if (headStart >= 0) {
+            var el = now - headStart;
+            var ht = Math.min(el / HEAD_DUR, 1);
+            headOff = HEAD_FROM * Math.pow(1 - ht, 3);
+            var gt = Math.min(Math.max((el - 420) / 900, 0), 1);
+            glowAmt = gt * gt * (3 - 2 * gt);
+            if (el >= 1350) { headOff = 0; glowAmt = 1; headStart = -1; }
+            drawActive();
+          }
+          u.uMouse.value.set(pos.x, pos.y);
+          u.uPinch.value.set(pinchSm.x, pinchSm.y);
+          u.uBody.value.set(bodySm.x, bodySm.y);
+          u.uMelar.value = melar;
+          u.uVel.value.set(dirSm.x * spdEnv, dirSm.y * spdEnv);
+          u.uStretch.value = spdEnv;
+          u.uTime.value = phase;
+          var aspect = u.uAspect.value;
+          u.uDir.value.set(axSm.x, axSm.y);
+          if (shrinkStart >= 0) {
+            var sk = Math.min((now - shrinkStart) / SHRINK_DUR, 1);
+            lensScale = 1 - sk * sk;
+            if (sk >= 1) shrinkStart = -1;
+          } else if (growStart >= 0) {
+            var gk = Math.min((now - growStart) / GROW_DUR, 1);
+            lensScale = 1 - Math.pow(1 - gk, 3);   // easeOutCubic: grows and settles, no overshoot
+            if (gk >= 1) { lensScale = 1; growStart = -1; }
+          }
+          u.uRadius.value = 0.215 * LENS[currentSlide].size * Math.max(lensScale, 0) * (aspect < 1 ? aspect / 0.92 : 1.0);
+          renderer.render(scene, camera);
+        }
+
+        /* ============ 3b. Slide navigation + wipe transition ============
+           Wheel, touch swipe, arrow keys and the notch all switch
+           slides. A solid-colour wipe sweeps across (about 0.68 s in
+           total), the slide swaps at full cover, then the wipe
+           sweeps away; input is locked while it runs. The liquid is
+           never touched: its spring, pinch, body lag and idle drift
+           carry straight over the swap — only the canvas texture,
+           the DOM photo visibility, the notch and the glass tint
+           change with the slide. */
+        var wipe = document.getElementById('wipe');
+        var notch = document.getElementById('notch');
+        var notchBack = document.getElementById('notchBack');
+        var notchArrow = document.getElementById('notchArrow');
+        var slideLabels = [
+          'Slide Build Your Website: panel kuning, foto hitam-putih Agung Fitrah Wibowo, dan lensa kaca cair yang mengikuti pointer',
+          'Slide Design to Code: laptop di atas batu menampilkan desain landing page, judul oranye besar, dan lensa kaca hitam yang memperlihatkan kode di balik desain itu'
+        ];
+
+        function applySlide(idx) {
+          currentSlide = idx;
+          stage.setAttribute('data-slide', String(idx + 1));
+          notchArrow.innerHTML = idx === 0 ? '&rarr;' : '&larr;';
+          notch.title = idx === 0 ? 'Slide berikutnya' : 'Kembali ke slide pertama';
+          stage.setAttribute('aria-label', slideLabels[idx]);
+          drawActive();
+          if (material) {
+            material.uniforms.uTint.value.set(1.0, 1.0, 1.0);
+            material.uniforms.uTintAmt.value = 0.03;
+            var L = LENS[idx];
+            material.uniforms.uGloss.value = L.gloss;
+            material.uniforms.uMag.value = L.mag;
+            material.uniforms.uEdge.value = L.edge;
+            material.uniforms.uBlob.value = L.blob;
+          }
+        }
+
+        function goToSlide(idx) {
+          if (transitioning || idx === currentSlide || idx < 0 || idx > 1) return;
+          transitioning = true;
+          lastNav = performance.now();
+          var dur = reduced ? 120 : 380;
+          var ease = 'cubic-bezier(0.4, 0, 0.2, 1)';
+          // safety: the lock never depends only on onfinish firing
+          var safety = setTimeout(function () {
+            transitioning = false;
+            try { wipe.getAnimations().forEach(function (a) { a.cancel(); }); } catch (e) {}
+            wipe.style.opacity = '0';
+            shrinkStart = -1; if (growStart < 0) lensScale = 1;
+          }, dur * 3 + 600);
+          function finish() {
+            clearTimeout(safety);
+            wipe.style.opacity = '0';
+            transitioning = false;
+          }
+          function swap() {
+            // new lens: born small at the centre of the stage, showing the new slide
+            pos.x = 0.5; pos.y = 0.5; pvel.x = pvel.y = 0;
+            bodySm.x = bodySm.y = 0; bodyVel.x = bodyVel.y = 0;
+            melar = 0; melarVel = 0; offSm.x = offSm.y = 0; pinchSm.x = pinchSm.y = 0;
+            follow = 0;
+            if (material) material.uniforms.uCoverIn.value = 0;
+            if (!reduced) { shrinkStart = -1; lensScale = 0; growStart = performance.now(); holdUntil = growStart + GROW_DUR * 0.8; }
+            else { lensScale = 1; }
+            // headline starts off to the left and slides in while the colour fades
+            if (!reduced && ready) { headOff = HEAD_FROM; glowAmt = 0; headStart = performance.now(); }
+            else { headOff = 0; glowAmt = 1; }
+            applySlide(idx);
+          }
+          try {
+            wipe.getAnimations().forEach(function (a) { a.cancel(); });
+            wipe.style.background = currentSlide === 0 ? YELLOW : ORANGE2;
+            if (material) {
+              var cc = currentSlide === 0 ? [242, 249, 66] : [255, 79, 18];
+              material.uniforms.uCoverCol.value.set(cc[0] / 255, cc[1] / 255, cc[2] / 255);
+            }
+            if (material) material.uniforms.uCoverIn.value = 1;
+            if (!reduced) { growStart = -1; shrinkStart = performance.now(); }
+            var cover = wipe.animate([{ opacity: 0 }, { opacity: 1 }], { duration: dur, easing: ease, fill: 'forwards' });
+            cover.onfinish = function () {
+              try { swap(); } catch (e) {}
+              var reveal = wipe.animate([{ opacity: 1 }, { opacity: 0 }], { duration: dur * 1.5, easing: ease, fill: 'forwards' });
+              reveal.onfinish = function () {
+                try { reveal.cancel(); cover.cancel(); } catch (e) {}
+                finish();
+              };
+            };
+          } catch (e) {
+            try { headOff = 0; shrinkStart = -1; lensScale = 1; applySlide(idx); } catch (e2) {}
+            finish();
+          }
+        }
+        function nextSlide() { goToSlide(currentSlide + 1); }
+        function prevSlide() { goToSlide(currentSlide - 1); }
+
+        function notchGo() {
+          if (currentSlide === 0) nextSlide(); else prevSlide();
+        }
+        notch.addEventListener('click', notchGo);
+        // the slide-2 backing plate is part of the same button:
+        // clicking its exposed strip navigates too
+        notchBack.addEventListener('click', notchGo);
+
+        /* Wheel: normalise deltaMode (Firefox reports wheel in
+           LINES, ~3 per notch, which the old fixed 24px threshold
+           discarded forever) and ACCUMULATE small deltas, so
+           trackpads — which emit many tiny wheel events instead
+           of one big notch — also build up to a navigation. */
+        var wheelAcc = 0;
+        window.addEventListener('wheel', function (e) {
+          if (transitioning) return;
+          var unit = e.deltaMode === 1 ? 33 : (e.deltaMode === 2 ? 400 : 1);
+          var dy = e.deltaY * unit, dx = e.deltaX * unit;
+          var d = Math.abs(dy) >= Math.abs(dx) ? dy : dx;
+          if (performance.now() - lastNav < 900) { wheelAcc = 0; return; }
+          wheelAcc += d;
+          if (Math.abs(wheelAcc) < 50) return;
+          var fwd = wheelAcc > 0;
+          wheelAcc = 0;
+          if (fwd) nextSlide(); else prevSlide();
+        }, { passive: true });
+
+        var swipeX = null, swipeY = null;
+        stage.addEventListener('touchstart', function (e) {
+          swipeX = e.touches[0].clientX; swipeY = e.touches[0].clientY;
+        }, { passive: true });
+        stage.addEventListener('touchend', function (e) {
+          if (swipeX === null || transitioning) return;
+          var dx = e.changedTouches[0].clientX - swipeX;
+          var dy = e.changedTouches[0].clientY - swipeY;
+          swipeX = swipeY = null;
+          if (Math.max(Math.abs(dx), Math.abs(dy)) < 56) return;
+          var forward = Math.abs(dx) >= Math.abs(dy) ? dx < 0 : dy < 0;
+          if (forward) nextSlide(); else prevSlide();
+        }, { passive: true });
+
+        window.addEventListener('keydown', function (e) {
+          if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); nextSlide(); }
+          else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); prevSlide(); }
+        });
+
+        /* ============ 4. Boot: fonts + photo, then GL ============
+           The photo no longer depends on this boot at all: it is a
+           plain DOM <img> the browser renders on its own. This boot
+           only prepares the lens texture (same pixels, drawn into the
+           visible base canvas): it waits for the DOM image, decodes
+           it before drawing, re-draws + re-uploads the texture if the
+           photo arrives late, and verifies the panel painted. If
+           WebGL fails entirely, the DOM slide simply stays as is. */
+        var photoOK = false;
+        var booted = false;
+
+        function photoIsReady() {
+          return !!(photoImg.complete && photoImg.naturalWidth > 0);
+        }
+
+        function drawAndUpload() {
+          drawActive();
+        }
+
+        // true unless the photo panel is still one flat fill colour
+        function photoPanelPainted() {
+          try {
+            var w = Math.floor(RX - PX), data = ctx.getImageData(Math.floor(PX), 0, w, TH).data;
+            var flat = 0, total = 0;
+            for (var i = 0; i < data.length; i += 4 * 613) {
+              total++;
+              if (data[i] === 24 && data[i + 1] === 24 && data[i + 2] === 24) flat++;
+            }
+            return total === 0 || flat / total < 0.9;
+          } catch (e) { return true; }
+        }
+
+        // keep the DOM photo crop in sync as soon as its size is known
+        photoImg.addEventListener('load', layoutPhoto);
+        if (photoImg.complete && photoImg.naturalWidth > 0) layoutPhoto();
+
+        // photo arriving after boot still gets painted + uploaded
+        photoImg.addEventListener('load', function () {
+          if (photoOK || !booted) return;
+          photoOK = true;
+          var d = photoImg.decode ? photoImg.decode().catch(function () {}) : Promise.resolve();
+          d.then(drawAndUpload);
+        });
+
+        function start() {
+          if (booted) return; booted = true;
+          var fontsReady = (document.fonts && document.fonts.load)
+            ? Promise.all([
+                document.fonts.load('800 300px "Barlow Condensed"'),
+                document.fonts.load('700 40px "Barlow Condensed"'),
+                document.fonts.load('400 15px "JetBrains Mono"'),
+                document.fonts.load('700 31px "Gabarito"'),
+                document.fonts.load('500 25px "Gabarito"'),
+                document.fonts.load('900 200px "Gabarito"')
+              ]).catch(function () {})
+            : Promise.resolve();
+          var photoWait = new Promise(function (resolve) {
+            if (photoIsReady()) { photoOK = true; resolve(); return; }
+            var done = false;
+            function fin() {
+              if (done) return; done = true;
+              photoOK = photoIsReady();
+              resolve();
+            }
+            photoImg.addEventListener('load', fin);
+            photoImg.addEventListener('error', fin);
+            setTimeout(fin, 2500);
+          });
+          Promise.all([fontsReady, photoWait]).then(function () {
+            var dec = (photoOK && photoImg.decode)
+              ? photoImg.decode().catch(function () {})
+              : Promise.resolve();
+            return dec;
+          }).then(function () {
+            drawAndUpload();
+            if (photoOK && currentSlide === 0 && !photoPanelPainted()) {
+              // drawn but blank (undecoded image): force one re-draw
+              setTimeout(function () { drawAndUpload(); }, 150);
+            }
+            layoutPhoto();
+            return window.THREE ? null : new Promise(function (resolve) {
+              window.addEventListener('three-ready', resolve, { once: true });
+              setTimeout(resolve, 8000);
+            });
+          }).then(function () {
+            try {
+              initGL();
+            } catch (e) {
+              // No WebGL: the DOM slide (base canvas + photo <img>)
+              // is already fully visible; only the lens is absent.
+              stage.classList.add('no-webgl');
+              return;
+            }
+            frame();
+          });
+        }
+        start();
+      })();
+    </script>
+  </body>
+</html>
