@@ -1480,6 +1480,7 @@
                                           // may dip slightly below 0 (squash)
                                           // as the jelly wobble settles
         var lastMove = -10000;
+        var lastTouch = false;            // the last input was a finger: its tap point must not pull the next lens
         var follow = 0;                   // 0 = idle drift, 1 = glued to the pointer (eased)
         var hoverLink = null, hoverK = 0;  // tautan di bawah pointer; hoverK mengecilkan lensa saat hover
         var curX = 0, curY = 0, curDX = 0, curDY = 0, curSeen = false;
@@ -1902,6 +1903,7 @@
 
         /* ============ 3. Pointer + idle motion ============ */
         function setTargetFromEvent(e) {
+          lastTouch = !!e.touches || e.pointerType === 'touch' || e.pointerType === 'pen';
           var rect = stage.getBoundingClientRect();
           var cx = (e.touches ? e.touches[0].clientX : e.clientX);
           var cy = (e.touches ? e.touches[0].clientY : e.clientY);
@@ -2292,6 +2294,7 @@
             bodySm.x = bodySm.y = 0; bodyVel.x = bodyVel.y = 0;
             melar = 0; melarVel = 0; offSm.x = offSm.y = 0; pinchSm.x = pinchSm.y = 0;
             follow = 0;
+            if (lastTouch) lastMove = -10000;   // a tap is not a hover: the new lens stays at the centre and drifts until the next touch
             if (material) material.uniforms.uCoverIn.value = 0;
             if (!reduced) { shrinkStart = -1; lensScale = 0; growStart = performance.now(); holdUntil = growStart + GROW_DUR * 0.8; }
             else { lensScale = 1; }
