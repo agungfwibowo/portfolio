@@ -89,14 +89,23 @@
         border-radius:50%;background:#0A0A0A;color:#FFFFFF;
         display:grid;place-items:center;pointer-events:none;
         font:700 13px/1 "Gabarito",sans-serif;letter-spacing:.02em;
-        opacity:0;scale:.35;
-        transition:opacity .3s ease, scale .3s cubic-bezier(.2,.8,.2,1);
+        --ring:#FFFFFF;
+        box-shadow:0 0 0 7px var(--ring);
+        opacity:0;scale:.2;
+        transition:opacity .3s ease, scale .3s cubic-bezier(.2,.8,.2,1), background-color .3s ease;
         will-change:translate,scale;
       }
-      .stage .cursor.on{opacity:1;scale:1;}
-      .stage:not([data-slide="1"]) .cursor{background:#FFFFFF;color:#0A0A0A;}
+      /* Titik kecil selalu terlihat selama mouse di atas panggung; di atas tautan membesar jadi label */
+      .stage .cursor span{opacity:0;transition:opacity .2s ease;}
+      .stage .cursor.seen{opacity:1;}
+      .stage .cursor.on{opacity:1;scale:1;box-shadow:none;}
+      .stage .cursor.on span{opacity:1;}
+      .stage:not([data-slide="1"]) .cursor{background:#FFFFFF;color:#0A0A0A;--ring:#0A0A0A;}
       @media (prefers-reduced-motion:reduce){.stage .cursor{transition:opacity .01s}}
-      .stage.no-webgl{cursor:auto;}
+      /* Pointer sistem disembunyikan di seluruh halaman, termasuk tepi gelap dan loader;
+         satu-satunya penunjuk adalah lensa (dan kursor label di atas tautan). */
+      html,body,.stage,.stage *,.loader{cursor:none;}
+      html:has(.stage.no-webgl),html:has(.stage.no-webgl) *{cursor:auto;}
       /* Loader: "LIQUID" terisi cairan kuning sesuai progres, lalu banjir dan menyusut jadi lensa */
       .loader{position:fixed;inset:0;z-index:100;background:#0A0A0A;color:#FFFFFF;overflow:hidden;touch-action:none;
         font-family:"Gabarito",system-ui,sans-serif;transition:color .35s ease;}
@@ -106,12 +115,12 @@
       .loader.solid .ld-inner{opacity:0;}
       .ld-top{position:absolute;left:clamp(18px,3vw,48px);right:clamp(18px,3vw,48px);top:clamp(16px,3vh,36px);
         display:flex;justify-content:space-between;align-items:center;font-weight:500;font-size:clamp(11px,1.1vw,15px);letter-spacing:.14em;text-transform:uppercase;opacity:.7;}
-      .ld-top b{font-weight:900;font-size:1.9em;letter-spacing:0;font-style:normal;}
+      .ld-top svg{width:30px;height:30px;display:block;fill:currentColor;}
       .ld-word{position:absolute;left:50%;top:50%;width:min(94vw,1500px);height:auto;transform:translate(-50%,-56%);overflow:visible;opacity:0;transition:opacity .5s ease;}
       .loader.ready .ld-word{opacity:1;}
       .ld-t{font:900 250px "Gabarito","Arial Black",sans-serif;}
-      .ld-outline{fill:none;stroke:rgba(255,255,255,.32);stroke-width:1.6;transition:stroke .35s ease;}
-      .loader.flooded .ld-outline{stroke:rgba(10,10,10,.4);}
+      .ld-outline{fill:#0A0A0A;stroke:rgba(255,255,255,.32);stroke-width:3.2;paint-order:stroke fill;stroke-linejoin:round;transition:stroke .35s ease;}
+      .loader.flooded .ld-outline{fill:#F2F949;stroke:rgba(10,10,10,.4);}
       .ld-wave{animation:ld-wave 2.8s linear infinite;}
       .ld-wave.w1{animation-duration:4.4s;animation-direction:reverse;}
       @keyframes ld-wave{to{transform:translateX(-1000px);}}
@@ -148,7 +157,7 @@
     <div class="loader" id="loader" role="status" aria-live="polite" aria-label="Loading">
       <div class="ld-flood" id="ldFlood"></div>
       <div class="ld-inner">
-        <div class="ld-top"><b>//</b><span>Portfolio // Liquid Lens</span></div>
+        <div class="ld-top"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M18 0H52L34 100H0Z M66 0H100L82 100H48Z"/></svg><span>Portfolio // Liquid Lens</span></div>
         <svg class="ld-word" viewBox="0 0 1000 330" aria-hidden="true">
           <defs><clipPath id="ldClip"><text class="ld-t" x="30" y="260" textLength="940" lengthAdjust="spacing">LIQUID</text></clipPath></defs>
           <text class="ld-t ld-outline" x="30" y="260" textLength="940" lengthAdjust="spacing">LIQUID</text>
@@ -210,13 +219,23 @@
         var headOff = 0; // geser judul saat masuk dari kiri (px kanvas)
         var s2ScrTop = 0, LS3 = -8;
 
+        /* Logo "//": dua jajar genjang miring, digambar dari path SVG (viewBox 100x100) */
+        var LOGO_PATH = new Path2D('M18 0H52L34 100H0Z M66 0H100L82 100H48Z');
+        function drawLogo(c, x, y, size, color, centered) {
+          c.save();
+          c.translate(centered ? x - size / 2 : x, y - size / 2);
+          c.scale(size / 100, size / 100);
+          c.fillStyle = color; c.fill(LOGO_PATH);
+          c.restore();
+        }
+
         function drawRail(num, label) {
           ctx.fillStyle = '#000000';
           ctx.fillRect(RX, 0, TW - RX, TH);
           ctx.fillStyle = '#FFFFFF';
           ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
           ctx.font = 'italic 900 52px "Gabarito", sans-serif';
-          ctx.fillText('//', TW * 0.97, 66);
+          drawLogo(ctx, TW * 0.97, 66, 40, '#FFFFFF', true);
           ctx.save();
           ctx.translate(TW * 0.97, TH * 0.52);
           ctx.rotate(-Math.PI / 2);
@@ -817,7 +836,7 @@
           ctx.fillStyle = '#FFFFFF';
           ctx.font = '900 46px "Gabarito", sans-serif';
           ctx.textAlign = 'left';
-          ctx.fillText('//', L, 50);
+          drawLogo(ctx, L, 50, 38, '#FFFFFF', false);
           ctx.font = '500 21px "Gabarito", sans-serif';
           ctx.fillStyle = 'rgba(255,255,255,0.85)';
           ctx.fillText('02', L, 130);
@@ -982,7 +1001,7 @@
           var L = 56;
           ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
           ctx.fillStyle = '#FFFFFF'; ctx.font = '900 46px "Gabarito", sans-serif';
-          ctx.fillText('//', L, 50);
+          drawLogo(ctx, L, 50, 38, '#FFFFFF', false);
           ctx.font = '500 21px "Gabarito", sans-serif';
           ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.fillText('03', L, 130);
           ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(255,255,255,0.6)';
@@ -1088,7 +1107,7 @@
           var L = 56;
           ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
           ctx.fillStyle = '#FFFFFF'; ctx.font = '900 46px "Gabarito", sans-serif';
-          ctx.fillText('//', L, 50);
+          drawLogo(ctx, L, 50, 38, '#FFFFFF', false);
           ctx.font = '500 21px "Gabarito", sans-serif';
           ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.fillText('04', L, 130);
           ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(255,255,255,0.65)';
@@ -1148,7 +1167,7 @@
         function topRowP(num, dark) {
           var L = 44, c1 = dark ? INK : '#FFFFFF', c2 = dark ? 'rgba(15,18,4,0.55)' : 'rgba(255,255,255,0.65)';
           ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
-          ctx.fillStyle = c1; ctx.font = '900 42px "Gabarito", sans-serif'; ctx.fillText('//', L, 62);
+          ctx.fillStyle = c1; ctx.font = '900 42px "Gabarito", sans-serif'; drawLogo(ctx, L, 62, 36, c1, false);
           ctx.font = '500 26px "Gabarito", sans-serif'; ctx.fillStyle = c2; ctx.fillText(num, L, 122);
           ctx.textAlign = 'center'; ctx.fillText(HINT_P, TW / 2, 62);
           ctx.textAlign = 'right';
@@ -1480,6 +1499,7 @@
                                           // may dip slightly below 0 (squash)
                                           // as the jelly wobble settles
         var lastMove = -10000;
+        var lensCaptured = false;         // mouse: the pointer is inside the drop (it is carried only when the pointer nears the rim)
         var lastTouch = false;            // the last input was a finger: its tap point must not pull the next lens
         var follow = 0;                   // 0 = idle drift, 1 = glued to the pointer (eased)
         var hoverLink = null, hoverK = 0;  // tautan di bawah pointer; hoverK mengecilkan lensa saat hover
@@ -1695,7 +1715,7 @@
           '  // falls off smoothly, so the interior keeps the clean',
           '  // cosine-lens refraction above, with no colour fringe.',
           '  float depthR = clamp(-sdf / uRadius, 0.0, 1.0);',
-          '  float bandT = clamp(depthR / 0.15, 0.0, 1.0);',
+          '  float bandT = clamp(depthR / 0.27, 0.0, 1.0);',
           '  float rimBand = (1.0 - smoothstep(0.55, 1.0, bandT)) * inside;',
           '  vec2 lightDir = normalize(vec2(-0.55, 0.83));',
           '',
@@ -1705,7 +1725,7 @@
           '  // radial, along the silhouette normal, peaks mid-band and',
           '  // eases back to zero at the edge line and the interior.',
           '  float bendProfile = sin(bandT * 3.14159);',
-          '  sampleUv += nrmUv * bendProfile * rimBand * 0.010;',
+          '  sampleUv += nrmUv * bendProfile * rimBand * 0.024;',
           '',
           '  // Thick rounded rim: across the outer ~70% of the drop the',
           '  // sample is pulled inward along the edge normal, so what sits',
@@ -1726,7 +1746,7 @@
           '  // glass or a water droplet. It is blended in by rimBand',
           '  // alone, so it can never leak into the interior.',
           '  if (rimBand > 0.003) {',
-          '    float dispAmt = mix(0.011, 0.0035, bandT) * (1.0 + 0.9 * uGloss);',
+          '    float dispAmt = mix(0.0045, 0.0015, bandT) * (1.0 + 0.5 * uGloss);',
           '    vec3 specCol = vec3(0.0);',
           '    vec3 specW = vec3(0.0);',
           '    for (int i = 0; i < 5; i++) {',
@@ -1736,7 +1756,7 @@
           '      specW += sw;',
           '    }',
           '    specCol /= specW;',
-          '    col = mix(col, specCol, rimBand * 0.85);',
+          '    col = mix(col, specCol, rimBand * 0.6);',
           '  }',
           '',
           '  col = mix(col, coverC, uCover * uCoverIn);',
@@ -1748,7 +1768,7 @@
           '  // even over flat background. Kept faint: glass, not paint.',
           '  float facing = 0.35 + 0.65 * (0.5 + 0.5 * dot(nrm, lightDir));',
           '  vec3 sheenCol = 0.5 + 0.5 * cos(6.28318 * (bandT * 0.85 + vec3(0.0, 0.33, 0.67)));',
-          '  col += (sheenCol - 0.5) * rimBand * facing * 0.20;',
+          '  // (iridescent sheen removed: colour fringes only appear where a bright edge crosses the rim)',
           '',
           '',
           '  // faint glass tint: warm on slide 1, neutralised on the',
@@ -1779,9 +1799,14 @@
           '  float spec = pow(max(dot(nrm, lightDir), 0.0), 3.0) * rimF;',
           '  col += spec * 0.38;',
           '  float glassHi = pow(max(dot(nrm, lightDir), 0.0), 7.0) * rimBand;',
-          '  col += glassHi * 0.30;',
-          '  float edgeLine = (1.0 - smoothstep(0.0, 0.028, abs(sdf) / uRadius)) * (0.35 + 0.65 * max(dot(nrm, lightDir), 0.0));',
-          '  col = mix(col, vec3(1.02), edgeLine * (0.22 + 0.25 * uGloss));',
+          '  col += glassHi * 0.20;',
+          '  // light bounced through the glass: a soft bright arc hugging the',
+          '  // inside of the lower edge, wider in the middle and fading toward the sides',
+          '  float bounceFace = pow(max(dot(nrm, normalize(vec2(0.18, -0.98))), 0.0), 2.2);',
+          '  float bounceBand = exp(-pow((depthR - 0.10) / 0.048, 2.0)) * smoothstep(0.0, 0.03, depthR);',
+          '  col = mix(col, vec3(1.0, 0.98, 0.92), clamp(bounceFace * bounceBand * inside * (0.6 + 0.3 * uGloss), 0.0, 0.85));',
+          '  float edgeLine = (1.0 - smoothstep(0.0, 0.05, abs(sdf) / uRadius)) * (0.35 + 0.65 * max(dot(nrm, lightDir), 0.0));',
+          '  col = mix(col, vec3(1.02), edgeLine * (0.14 + 0.2 * uGloss));',
           '  // dark glossy glass (slide 2): darks deepen, lights stay bright,',
           '  // and one crisp white arc hugs the edge on the lit side',
           '  float lum = dot(col, vec3(0.299, 0.587, 0.114));',
@@ -1791,7 +1816,7 @@
           '  float lit = pow(max(dot(nrm, lightDir), 0.0), 3.0);',
           '  col = mix(col, vec3(1.0), clamp(band * lit * uGloss * inside * 0.85, 0.0, 0.85));',
           '  float darkLine = 1.0 - smoothstep(0.0, 0.022, abs(sdf + uRadius * 0.03) / uRadius);',
-          '  col = mix(col, col * 0.5, darkLine * inside * 0.45);',
+          '  // (dark inner line removed: it read as a second border)',
           '  float shade = pow(max(dot(nrm, -lightDir), 0.0), 2.0) * rimF;',
           '  col = mix(col, col * 0.88, shade * 0.45);',
           '',
@@ -1917,7 +1942,7 @@
           lastMove = performance.now();
           if (!e.touches && e.pointerType !== 'touch') {
             curX = cx - rect.left; curY = cy - rect.top;
-            if (!curSeen) { curDX = curX; curDY = curY; curSeen = true; }
+            if (!curSeen) { curDX = curX; curDY = curY; curSeen = true; cursorEl.classList.add('seen'); }
             setHover(hitLink(pointer.x, 1 - pointer.y));
           }
         }
@@ -1948,7 +1973,7 @@
           cursorEl.classList.toggle('on', !!l);
           if (l) cursorLabel.textContent = l.label;
         }
-        stage.addEventListener('pointerleave', function () { setHover(null); }, { passive: true });
+        stage.addEventListener('pointerleave', function () { setHover(null); curSeen = false; lensCaptured = false; cursorEl.classList.remove('seen'); }, { passive: true });
         stage.addEventListener('click', function (e) {
           if (e.target.closest && e.target.closest('.notch, .notch-back')) return;   // notch punya handler sendiri
           var r = stage.getBoundingClientRect();
@@ -1972,7 +1997,11 @@
 
           // idle: drift in a wide lissajous path when the pointer rests,
           // roaming across the headline and the photo edge like the video
-          var idle = now - lastMove > 2200;
+          /* Mouse: the lens drifts on its own and the pointer is a free-moving
+             object; only when the pointer touches the rim does it push the drop
+             away (viscous, no jump). Touch keeps the finger-follow. */
+          var pushMode = curSeen && !lastTouch;
+          var idle = pushMode ? false : now - lastMove > 2200;
           var speed = reduced ? 0.35 : 1.0;
           target.x = 0.44 + Math.sin(t * 0.42 * speed) * 0.30 + Math.sin(t * 0.9 * speed) * 0.05;
           target.y = 0.52 + Math.sin(t * 0.31 * speed + 1.2) * 0.26;
@@ -1983,7 +2012,7 @@
           // lensa baru menetap di tengah sebentar setelah pindah slide
           if (now < holdUntil) { target.x = 0.5; target.y = 0.5; follow = 0; }
           var followE = follow * follow * (3 - 2 * follow);
-          var engaged = !idle && follow > 0.97 && now >= holdUntil;
+          var engaged = !idle && !(curSeen && !lastTouch) && follow > 0.97 && now >= holdUntil;
 
           /* Pointer velocity, smoothed gently: how fast and which way
              the pointer itself is being dragged right now. The smoothing
@@ -2020,6 +2049,12 @@
              the pointer, so the pointer rides near its front edge; a hard
              clamp keeps the pointer inside the drop on very fast moves.
              pvel is measured from the actual movement, for the stretch. */
+          var leashR = 0.215 * LENS[currentSlide].size * Math.max(lensScale, 0.3) * (1 - 0.55 * hoverK) * (aspectNow < 1 ? aspectNow / 0.92 : 1.0);
+          if (pushMode && !lensCaptured && now >= holdUntil) {
+            var cx0 = (pos.x - pointer.x) * aspectNow, cy0 = pos.y - pointer.y;
+            if (Math.sqrt(cx0 * cx0 + cy0 * cy0) < leashR * 0.5) lensCaptured = true;
+          }
+          if (pushMode && lensCaptured && now >= holdUntil) { target.x = pos.x; target.y = pos.y; followE = 0; }
           var anchorX = target.x + (pointer.x - target.x) * followE;
           var anchorY = target.y + (pointer.y - target.y) * followE;
           var prevX = pos.x, prevY = pos.y;
@@ -2034,6 +2069,19 @@
               var cScale = cMax / cDist;
               pos.x = pointer.x + (cdx * cScale) / aspectNow;
               pos.y = pointer.y + cdy * cScale;
+            }
+          }
+          if (pushMode && lensCaptured && now >= holdUntil) {
+            // pointer stays inside the drop; the drop sits still until the pointer nears the rim, then is carried along
+            var qx = (pos.x - pointer.x) * aspectNow, qy = pos.y - pointer.y;
+            var qd = Math.sqrt(qx * qx + qy * qy), Rk = leashR * 0.78;
+            if (qd > Rk && qd > 0.0005) {
+              var kPush = 1 - Math.exp(-dt / 0.07);
+              var wantX = pointer.x + (qx / qd * Rk) / aspectNow, wantY = pointer.y + qy / qd * Rk;
+              pos.x += (wantX - pos.x) * kPush;
+              pos.y += (wantY - pos.y) * kPush;
+              var hx = (pos.x - pointer.x) * aspectNow, hy = pos.y - pointer.y, hd = Math.sqrt(hx * hx + hy * hy), Rh = leashR * 0.93;
+              if (hd > Rh) { pos.x = pointer.x + (hx / hd * Rh) / aspectNow; pos.y = pointer.y + hy / hd * Rh; }
             }
           }
           var kVel = 1 - Math.exp(-dt / 0.06);
@@ -2293,7 +2341,7 @@
             pos.x = 0.5; pos.y = 0.5; pvel.x = pvel.y = 0;
             bodySm.x = bodySm.y = 0; bodyVel.x = bodyVel.y = 0;
             melar = 0; melarVel = 0; offSm.x = offSm.y = 0; pinchSm.x = pinchSm.y = 0;
-            follow = 0;
+            follow = 0; lensCaptured = false;
             if (lastTouch) lastMove = -10000;   // a tap is not a hover: the new lens stays at the centre and drifts until the next touch
             if (material) material.uniforms.uCoverIn.value = 0;
             if (!reduced) { shrinkStart = -1; lensScale = 0; growStart = performance.now(); holdUntil = growStart + GROW_DUR * 0.8; }
