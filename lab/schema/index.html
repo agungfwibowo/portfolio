@@ -167,6 +167,7 @@ span.rb:hover{background:none}
 #zoomv{display:block;padding:4px 0 2px;text-align:center;font:500 11.5px/1 var(--mono);color:var(--ink-2)}
 .m-list .tools{left:50%;top:auto;bottom:16px;transform:translateX(-50%)}
 .m-list .zoomg{display:none}
+.centerg{display:none}
 .m-list .viewg{flex-direction:row}
 
 .hint{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:15;max-width:calc(100vw - 32px);margin:0;
@@ -179,7 +180,15 @@ span.rb:hover{background:none}
 .m-list #c-legend{display:none}
 .used .hint{display:none}
 .m-list .hint{display:none}
-@media (max-width:700px){.hint{left:72px;right:16px;transform:none;max-width:none;text-align:left}}
+/* HP: zoom cukup lewat cubit, jadi toolbar hanya berisi pilihan tampilan dan pindah ke tengah bawah (sama seperti mode daftar);
+   petunjuk naik di atas toolbar */
+@media (max-width:700px){
+  .tools{left:50%;top:auto;bottom:16px;transform:translateX(-50%);flex-direction:row}
+  .zoomg{display:none}
+  .m-canvas .centerg{display:flex}
+  .viewg{flex-direction:row}
+  .hint{bottom:82px}
+}
 
 /* ---------- tampilan daftar ---------- */
 .m-list .vp{min-height:100vh;padding:calc(var(--top) + 24px) 16px 120px}
@@ -243,6 +252,8 @@ html:not(.js) #boot{display:none}
 .booting .top{transform:translateY(-100%)}
 .booting.m-canvas .tools{transform:translateX(calc(-100% - 24px))}
 .booting.m-list .tools{transform:translate(-50%,calc(100% + 24px))}
+/* HP: toolbar ada di tengah bawah, jadi di kanvas pun masuk dari bawah (harus setelah aturan kiri di atas) */
+@media (max-width:700px){.booting.m-canvas .tools{transform:translate(-50%,calc(100% + 24px))}}
 .booting .hint{opacity:0}
 .intro .top{transition:transform .6s .25s var(--ease)}
 .intro .tools{transition:transform .6s .4s var(--ease)}
@@ -313,6 +324,9 @@ html:not(.js) #boot{display:none}
       <button class="ib" type="button" id="z-out" data-t-aria="zout"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
       <output id="zoomv" aria-live="polite">100%</output>
     </div>
+    <div class="grp centerg">
+      <button class="ib" type="button" id="v-center" data-t-aria="center"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>
+    </div>
     <div class="grp viewg">
       <button class="ib" type="button" id="v-canvas" data-t-aria="vCanvas" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="7" height="6" rx="1.5"/><rect x="14" y="14" width="7" height="6" rx="1.5"/><path d="M10 7h2.5a2 2 0 0 1 2 2v5"/></svg></button>
       <button class="ib" type="button" id="v-list" data-t-aria="vList" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6h10M10 12h10M10 18h10"/><rect x="3.5" y="4.5" width="3" height="3" rx=".6"/><rect x="3.5" y="10.5" width="3" height="3" rx=".6"/><rect x="3.5" y="16.5" width="3" height="3" rx=".6"/></svg></button>
@@ -349,7 +363,7 @@ html:not(.js) #boot{display:none}
       skip: 'Skip to the diagram', lang: 'ID', langAria: 'Ganti ke Bahasa Indonesia',
       main: 'Main site', mainAria: 'Go to the main site', crumbAria: 'Page location', title: 'Portfolio schema',
       vpAria: 'Portfolio relationship diagram. Arrow keys pan, plus and minus zoom, 0 shows everything.',
-      toolsAria: 'Canvas tools', fit: 'Show everything', zin: 'Zoom in', zout: 'Zoom out', vCanvas: 'Canvas view', vList: 'List view',
+      toolsAria: 'Canvas tools', center: 'Center view', fit: 'Show everything', zin: 'Zoom in', zout: 'Zoom out', vCanvas: 'Canvas view', vList: 'List view',
       hint: 'Drag the canvas to pan · Ctrl + scroll to zoom · drag a card to move it',
       hintTouch: 'Drag with one finger to pan · pinch to zoom',
       lgT: 'How to read it', lgOne: 'one', lgMany: 'many', lgImp: 'named in a job description, shown on hover',
@@ -380,7 +394,7 @@ html:not(.js) #boot{display:none}
       skip: 'Lompat ke diagram', lang: 'EN', langAria: 'Switch to English',
       main: 'Situs utama', mainAria: 'Ke situs utama', crumbAria: 'Lokasi halaman', title: 'Skema portofolio',
       vpAria: 'Diagram relasi portofolio. Tombol panah untuk menggeser, plus dan minus untuk zoom, 0 untuk menampilkan semua.',
-      toolsAria: 'Alat kanvas', fit: 'Tampilkan semua', zin: 'Perbesar', zout: 'Perkecil', vCanvas: 'Tampilan kanvas', vList: 'Tampilan daftar',
+      toolsAria: 'Alat kanvas', center: 'Pusatkan tampilan', fit: 'Tampilkan semua', zin: 'Perbesar', zout: 'Perkecil', vCanvas: 'Tampilan kanvas', vList: 'Tampilan daftar',
       hint: 'Seret kanvas untuk menggeser · Ctrl + gulir untuk zoom · seret kartu untuk memindahkannya',
       hintTouch: 'Geser dengan satu jari · cubit untuk zoom',
       lgT: 'Cara membaca', lgOne: 'satu', lgMany: 'banyak', lgImp: 'disebut di deskripsi kerja, muncul saat disorot',
@@ -751,7 +765,8 @@ html:not(.js) #boot{display:none}
   // minS: skala terkecil yang diterima; kalau tidak muat, tampilkan sudut kiri atas (profil dulu)
   function fit(minS) {
     var b = bounds(), r = vp.getBoundingClientRect()
-    var left = 72, aw = r.width - left - 16, ah = r.height - 64
+    // ruang kiri untuk toolbar desktop; di HP toolbar ada di bawah
+    var left = innerWidth > 700 ? 72 : 16, aw = r.width - left - 16, ah = r.height - 64
     var s = clamp(Math.min(1, aw / b.w, ah / b.h), minS || 0.3, 2)
     view.s = s
     view.x = left + Math.max(0, (aw - b.w * s) / 2) - b.x * s
@@ -841,6 +856,8 @@ html:not(.js) #boot{display:none}
   $('#z-in').addEventListener('click', function () { zoomBtn(1.2) })
   $('#z-out').addEventListener('click', function () { zoomBtn(1 / 1.2) })
   $('#z-fit').addEventListener('click', function () { glide(); used(); fit(0.3) })
+  // sama persis dengan tampilan saat halaman dimuat (HP: zoom 60%)
+  $('#v-center').addEventListener('click', function () { glide(); used(); initialView(); userMoved = false })
   vp.addEventListener('keydown', function (e) {
     if (!isCanvas() || e.target !== vp) return
     var k = e.key, step = 80
