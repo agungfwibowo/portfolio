@@ -2057,8 +2057,11 @@
           if (pushMode && lensCaptured && now >= holdUntil) { target.x = pos.x; target.y = pos.y; followE = 0; }
           var anchorX = target.x + (pointer.x - target.x) * followE;
           var anchorY = target.y + (pointer.y - target.y) * followE;
+          /* Pointer diam > 0,6 dtk: lensa pelan-pelan menuju titik tengah pointer (centering tertunda 0,6 dtk). */
+          var settling = pushMode && lensCaptured && now >= holdUntil && now - lastMove > 600;
+          if (settling) { anchorX = pointer.x; anchorY = pointer.y; }
           var prevX = pos.x, prevY = pos.y;
-          var kPos = 1 - Math.exp(-dt / (reduced ? 0.2 : 0.13));
+          var kPos = 1 - Math.exp(-dt / (settling ? 0.45 : (reduced ? 0.2 : 0.13)));
           pos.x += (anchorX - pos.x) * kPos;
           pos.y += (anchorY - pos.y) * kPos;
           if (engaged) {

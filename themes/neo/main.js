@@ -103,7 +103,7 @@
       if (reduce || !('IntersectionObserver' in window)) { box.classList.add('play'); return; }
       if (!mockIO) mockIO = new IntersectionObserver(function (es) {
         es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('play'); mockIO.unobserve(e.target); } });
-      }, { threshold: 0.3 });
+      }, { threshold: 0.6, rootMargin: '0px 0px -60px 0px' });
       mockIO.observe(box);
     });
   }

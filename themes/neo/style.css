@@ -389,6 +389,7 @@ a{color:var(--fg)}a:hover{color:var(--accent)}
 
 /* footer */
 .foot{margin:0;padding:24px 0;color:#8B909C;display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;font-family:var(--mono);font-size:12px}
+.foot-links{display:flex;gap:20px}
 .foot a{color:#fff}.foot a:hover{color:color-mix(in srgb,var(--ab) 55%,#fff)}
 
 /* tablet & mobile: panel bertumpuk, tanpa garis kanan-kiri, konten penuh */

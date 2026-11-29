@@ -20,7 +20,7 @@ window.SITE.id = {
     tipPlay: 'Lanjutkan geser otomatis', tipPause: 'Jeda geser otomatis',
     color: 'Warna', mono: 'Mono', ariaColor: 'Tampilkan screenshot berwarna', ariaMono: 'Tampilkan screenshot hitam-putih',
     jobsList: 'Riwayat kerja', prosList: 'Daftar proyek', mainView: 'tampilan utama', view: 'tampilan',
-    top: 'Kembali ke atas',
+    top: 'Kembali ke atas', lab: 'Lab ↗',
     linkedin: 'LinkedIn ↗', whatsapp: 'WhatsApp ↗',
     // pesan pembuka saat chat WhatsApp dibuka (bisa diedit pengunjung sebelum dikirim)
     waText: 'Halo Agung, saya lihat portofolio kamu dan ingin ngobrol soal ',
@@ -87,7 +87,7 @@ window.SITE.id = {
 
   // nomor proyek (01, 02, ...) dibuat otomatis dari urutan
   projects: [
-    { name: 'Faria Education Group', cat: 'Website Produk', client: 'Faria Education Group', role: 'Situs sebelumnya dibangun dengan WordPress + Divi Builder, lalu bermigrasi ke Svelte + Tailwind CSS. Mengerjakan slicing desain & logic animasinya untuk ManageBac, SchoolsBuddy, OpenApply, dan lainnya', tools: 'Svelte · Tailwind CSS · JavaScript', imgs: ['faria-managebac.webp', 'faria-schoolsbuddy.webp', 'faria-openapply.webp'] },
+    { name: 'Faria Education Group', cat: 'Website Produk', client: 'Faria Education Group', role: 'Situs sebelumnya dibangun dengan WordPress + Divi Builder, lalu bermigrasi ke Svelte + Tailwind CSS. Mengerjakan slicing desain & logic animasinya untuk ManageBac, SchoolsBuddy, OpenApply, dan lainnya', tools: 'Svelte · Tailwind CSS · JavaScript', imgs: ['faria-managebac.webp'] },
     { name: 'STARS Mandiri', cat: 'Sistem Informasi', client: 'RSUP H. Adam Malik Medan', role: 'Membuat layout print, mendesain informasi tempat tidur pasien, dan backend dengan framework Yii2', tools: 'UI Design · Layout Print · Yii2', imgs: ['stars-1.webp', 'stars-2.webp', 'stars-3.webp'] },
     { name: 'Kimy Kuky Cookies', cat: 'Website E-Commerce', client: 'Kimy Kuky', role: 'Mendesain UI website & membangunnya dengan WordPress + Divi Builder', tools: 'UI Design · WordPress · Divi Builder', imgs: ['kimy-1.webp', 'kimy-2.webp', 'kimy-3.webp'] },
     { name: 'Barik.id', cat: 'Company Profile', client: 'Barik Home & Interior', role: 'Mendesain UI website & membangunnya dengan WordPress + Divi Builder', tools: 'UI Design · WordPress · Divi Builder', imgs: ['barik-1.webp', 'barik-2.webp', 'barik-3.webp'] },
@@ -118,7 +118,7 @@ window.SITE.en = {
     tipPlay: 'Resume auto-slide', tipPause: 'Pause auto-slide',
     color: 'Color', mono: 'Mono', ariaColor: 'Show screenshots in color', ariaMono: 'Show screenshots in black & white',
     jobsList: 'Work history', prosList: 'Project list', mainView: 'main view', view: 'view',
-    top: 'Back to top',
+    top: 'Back to top', lab: 'Lab ↗',
     waText: 'Hi Agung, I came across your portfolio and would like to talk about ',
     photoLink: 'Open Agung\'s LinkedIn profile', cursorIn: 'View LinkedIn ↗',
     cta: { title: ['Got a project', 'or an opening?'], text: 'I do UI design, front-end, and WordPress. Tell me what you need by email or WhatsApp.' }

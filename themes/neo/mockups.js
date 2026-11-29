@@ -25,6 +25,14 @@
     '.mock:not(.play) .mr.pop{translate:0;scale:.86}',
     '.mock:not(.play) .mr.fall{translate:0 -14px}',
     '.mock.play .mr{transition:opacity .6s cubic-bezier(.16,1,.3,1),translate .7s cubic-bezier(.16,1,.3,1),scale .7s cubic-bezier(.16,1,.3,1);transition-delay:calc(var(--i,0) * 70ms)}',
+    /* layar laptop: engsel di sisi bawah, tutup membuka ke atas; garis kecepatan memanjang ke kanan */
+    '.mock .mr.lid{transform-origin:50% 100%}',
+    '.mock .mr.lid{transform:skewX(-16deg) scaleY(1)}',
+    '.mock:not(.play) .mr.lid{translate:0 10px;transform:skewX(-40deg) scaleY(.4)}',
+    '.mock.play .mr.lid{transition:opacity .6s ease,transform 1.1s cubic-bezier(.34,1.3,.5,1) calc(var(--i,0) * 70ms),translate 1.1s cubic-bezier(.16,1,.3,1) calc(var(--i,0) * 70ms)}',
+    '.mock .lid i{transform-origin:0 50%}',
+    '.mock:not(.play) .lid i{scale:0 1}',
+    '.mock.play .lid i{transition:scale .7s cubic-bezier(.16,1,.3,1) calc(var(--i,0) * 70ms + .5s)}',
     '@media (prefers-reduced-motion:reduce){.mock:not(.play) .mr{opacity:1;translate:0;scale:1}.mock.play .mr{transition:none}}',
     /* bagian khas Clarias */
     '.m-logo{display:block;width:140px;text-align:center}',
@@ -102,15 +110,15 @@
   function starsShell(title, sub, active) {
     var F = 'font-family:Inter,Poppins,system-ui,sans-serif;';
     var s = bg(0, 0, W, H, 'background:#F1F5F9;' + F);
-    s += bg(0, 0, 220, H, 'background:#0F172A');
-    s += b('mr', 24, 20, 170, 30, 'display:flex;align-items:center;gap:10px;' + F, '<svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.500l3 6.800 7.400.7-5.600 4.900 1.700 7.300L12 17.400 5.500 21.200l1.700-7.300L1.600 9l7.400-.7z" fill="#F59E0B"/></svg><b style="font-size:19px;letter-spacing:.5px">STARS</b>', 0);
+    s += bg(0, 0, 220, H, 'background:#fff;border-right:1px solid #E2E8F0');
+    s += b('mr', 24, 20, 170, 30, 'display:flex;align-items:center;gap:10px;color:#0F172A;' + F, '<svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.500l3 6.800 7.400.7-5.600 4.900 1.700 7.300L12 17.400 5.500 21.200l1.700-7.300L1.600 9l7.400-.7z" fill="#F59E0B"/></svg><b style="font-size:19px;letter-spacing:.5px">STARS</b>', 0);
     var items = ['Antrian', 'Antrian Farmasi', 'Berkas Kembali', 'Distribusi RM', 'Hasil Mikrobiologi Klinik', 'Jadwal Operasi', 'Laboratorium', 'Monitoring Status', 'Penunjang', 'Poli'];
     items.forEach(function (t, k) {
       var on = k === active;
       s += b('mr', 12, 74 + k * 40, 196, 36, 'display:flex;align-items:center;gap:12px;padding:0 12px;border-radius:10px;font:500 12.500px Inter,Poppins,sans-serif;white-space:nowrap;' +
-        (on ? 'background:rgba(245,158,11,.16);color:#FBBF24' : 'color:#94A3B8'), icon(on ? '#FBBF24' : '#475569') + t, 1 + k * .6);
+        (on ? 'background:rgba(245,158,11,.14);color:#B45309' : 'color:#64748B'), icon(on ? '#D97706' : '#94A3B8') + t, 1 + k * .6);
     });
-    s += b('mr', 12, 548, 196, 52, 'display:flex;align-items:center;gap:10px;padding:0 10px;border-radius:12px;background:#1E293B;font:500 11.500px Inter,Poppins,sans-serif', '<span style="width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,#F59E0B,#EA580C);display:block"></span><span>Novalina Simbolon<br><small style="color:#34D399;font-size:10px">● Online</small></span>', 7);
+    s += b('mr', 12, 548, 196, 52, 'display:flex;align-items:center;gap:10px;padding:0 10px;border-radius:12px;background:#F1F5F9;color:#0F172A;font:500 11.500px Inter,Poppins,sans-serif', '<span style="width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,#F59E0B,#EA580C);display:block"></span><span>Novalina Simbolon<br><small style="color:#059669;font-size:10px">● Online</small></span>', 7);
     s += bg(220, 0, 880, 64, 'background:#fff;border-bottom:1px solid #E2E8F0');
     s += b('mr fall', 248, 12, null, null, F + 'color:#0F172A', '<b style="font-size:17px">' + title + '</b><br><span style="font-size:10.500px;color:#64748B">' + sub + '</span>', 1);
     s += b('mr fall', 790, 16, 220, 32, 'border:1px solid #E2E8F0;background:#F8FAFC;border-radius:16px;padding:0 14px;display:flex;align-items:center;font:400 11px Inter,Poppins,sans-serif;color:#94A3B8', 'Cari pasien, berkas, jadwal…', 2);
@@ -232,13 +240,13 @@
   function fariaMB() {
     var F = 'font-family:Nunito Sans,Poppins,system-ui,sans-serif;';
     var s = bg(0, 0, W, H, 'background:#fff;' + F) + bg(0, 0, W, 34, 'background:' + PUR);
-    s += b('mr fall', 14, 3, null, null, F + 'font:italic 800 21px/28px Nunito Sans,Poppins,sans-serif;letter-spacing:-1px', 'faria', 0);
+    s += b('mr fall', 14, 3, 52, 28, '', '<img src="assets/faria-logo.png" width="52" height="28" alt="" style="display:block">', 0);
     [['Learning', 702, 1], ['Admissions', 769, 0], ['School-to-Home', 852, 0], ['Online Courses', 943, 0], ['Curriculum Planning', 1033, 0]].forEach(function (l, k) {
       s += b('mr fall', l[1] - 70, 0, 140, 34, F + 'text-align:center;font:' + (l[2] ? 700 : 500) + ' 10.500px/34px Nunito Sans,sans-serif;' + (l[2] ? 'color:#fff' : 'color:#E7D6EC'), '<span style="display:inline-block;height:34px;' + (l[2] ? 'border-bottom:2px solid #F6B93B' : '') + '">' + l[0] + '</span>', 1 + k * .4);
     });
     s += bg(9, 40, 1082, 498, 'border-radius:30px;background:radial-gradient(ellipse 22% 38% at 0% 38%,#F8DD55,rgba(248,221,85,0)),radial-gradient(ellipse 40% 42% at 50% 105%,#EA3FA8,rgba(234,63,168,0)),radial-gradient(ellipse 30% 40% at 100% 0%,#F7873B,rgba(247,135,59,0)),radial-gradient(ellipse 20% 25% at 0% 100%,#E7A2D8,rgba(231,162,216,0)),#F0719A');
     s += b('mr fall', 61, 47, 978, 46, 'border-radius:23px;background:rgba(255,255,255,.88);box-shadow:0 6px 20px rgba(120,40,80,.12)', '', 1);
-    s += b('mr fall', 70, 55, null, null, F + 'display:flex;align-items:center;gap:6px;color:' + PUR, '<span style="width:28px;height:28px;border-radius:50%;background:' + PUR + ';color:#F6B93B;font:800 10px/28px Poppins;text-align:center">MB</span><b style="font:700 19px Nunito Sans;letter-spacing:-.5px">ManageBac+</b>', 2);
+    s += b('mr fall', 70, 54, 153, 30, '', '<img src="assets/managebac-logo.png" width="153" height="30" alt="" style="display:block">', 2);
     [['Solutions' + CHEV, 391], ['Learn' + CHEV, 468], ['Resources' + CHEV, 552], ['Blog', 620], ['Explore Bundles', 698]].forEach(function (l, k) {
       s += b('mr fall', l[1] - 60, 59, 120, 20, F + 'text-align:center;font:500 11.500px/20px Nunito Sans;color:' + PUR, l[0], 2 + k * .3);
     });
@@ -250,7 +258,7 @@
     s += b('mr pop', 614, 365, 132, 44, F + 'border-radius:22px;background:' + PUR + ';font:600 14.500px/44px Nunito Sans;text-align:center', 'Get a Demo →', 6);
     var quick = ['Create Unit Planner', 'Add Assessment Task', 'Create Discussion', 'Add Resources'], qh = '';
     s += b('mr', 137, 462, 826, 170, 'background:#fff;border-radius:10px 10px 0 0;box-shadow:0 -4px 22px rgba(60,10,70,.18)', '', 7);
-    s += b('mr', 137, 462, 826, 36, F + 'display:flex;align-items:center;gap:12px;padding:0 14px;color:#2B2B3A;font:600 9.500px Nunito Sans;border-bottom:1px solid #E7E7EE', '<span>☰</span><span style="width:20px;height:20px;border-radius:4px;background:' + PUR + ';display:block"></span>Faria International School<span style="margin-left:auto;width:182px;height:20px;border:1px solid #D9D9E3;border-radius:4px;display:block"></span>', 8);
+    s += b('mr', 137, 462, 826, 36, F + 'display:flex;align-items:center;gap:12px;padding:0 14px;color:#2B2B3A;font:600 9.500px Nunito Sans;border-bottom:1px solid #E7E7EE', '<span>☰</span><svg width="22" height="22" viewBox="0 0 24 24" style="display:block;flex:none" aria-hidden="true"><defs><linearGradient id="fml" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F8C24A"/><stop offset="1" stop-color="#F06BB0"/></linearGradient></defs><rect width="24" height="24" rx="3" fill="' + PUR + '"/><path d="M15.200 6.200c-3-.8-5.200.6-5.200 3.600V18M10 12.600h3.400" fill="none" stroke="url(#fml)" stroke-width="2.600" stroke-linecap="round"/></svg>Faria International School<span style="margin-left:auto;width:182px;height:20px;border:1px solid #D9D9E3;border-radius:4px;display:block"></span>', 8);
     s += b('mr', 192, 512, null, null, F + 'color:#2B2B3A', '<small style="font-size:9px;color:#7A7A8C">Thursday, November 07, 2024</small><br><b style="font-size:20px;letter-spacing:-.4px">Welcome, Sharon!</b>', 9);
     quick.forEach(function (q, k) { s += b('mr pop', 192 + k * 191, 558, 181, 40, F + 'background:#fff;border:1px solid #E7E7EE;border-radius:6px;font:700 9.500px/40px Nunito Sans;color:#2B2B3A;text-align:center', q + ' ⊕', 10 + k); });
     return s;
@@ -314,7 +322,7 @@
     s += b('mr pop', 786, 185, 168, 168, 'border-radius:50%;background:linear-gradient(160deg,#8D6BF2,#6544E0)', '', 5);
     s += b('mr pop', 761, 182, 100, 70, 'background:linear-gradient(160deg,#E86490,#F0A050);clip-path:polygon(40% 0,100% 100%,0 100%)', '', 6);
     s += b('mr pop', 715, 207, 64, 38, F + 'border-radius:6px;background:#E6E6EA;color:#555;font:700 20px/36px Poppins;text-align:center', '&lt;&gt;', 6);
-    s += b('mr pop', 676, 300, 211, 113, 'border-radius:14px;background:#33303F;rotate:-4deg', '<i style="position:absolute;left:-8px;top:14px;width:96px;height:9px;border-radius:5px;background:linear-gradient(90deg,#B000D8,rgba(176,0,216,0))"></i><i style="position:absolute;left:-12px;top:34px;width:140px;height:9px;border-radius:5px;background:linear-gradient(90deg,#8B16C9,rgba(139,22,201,0))"></i><i style="position:absolute;left:-8px;top:54px;width:110px;height:9px;border-radius:5px;background:linear-gradient(90deg,#B000D8,rgba(176,0,216,0))"></i>', 7);
+    s += b('mr lid', 676, 306, 211, 117, 'border-radius:12px;background:#33303F', '<i style="position:absolute;left:-8px;top:14px;width:96px;height:9px;border-radius:5px;background:linear-gradient(90deg,#B000D8,rgba(176,0,216,0))"></i><i style="position:absolute;left:-12px;top:34px;width:140px;height:9px;border-radius:5px;background:linear-gradient(90deg,#8B16C9,rgba(139,22,201,0))"></i><i style="position:absolute;left:-8px;top:54px;width:110px;height:9px;border-radius:5px;background:linear-gradient(90deg,#B000D8,rgba(176,0,216,0))"></i>', 7);
     s += b('mr', 570, 423, 296, 14, 'border-radius:7px;background:linear-gradient(90deg,#8E8E96,#D8D8DC)', '', 7);
     s += bg(1033, 130, 66, 90, 'background:radial-gradient(circle,#C9B8F5 3px,transparent 3.500px) 0 0/16px 16px');
     s += b('mr pop', 56, 545, 94, 94, 'border-radius:50%;background:#FFC800', '', 8);
