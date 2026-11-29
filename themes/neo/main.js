@@ -56,14 +56,56 @@
     if (key === 'pros') {
       var hero = document.querySelector('[data-hero]');
       hero.src = A + d.imgs[0]; hero.alt = d.name + ', ' + UI.mainView; hero.decoding = 'async';
+      setMock(hero, d.imgs[0], hero.alt);
       var th = document.querySelector('[data-thumbs]'); th.innerHTML = '';
       d.imgs.slice(1).forEach(function (src, k) {
-        var im = el('img', 'shot'); im.src = A + src; im.alt = d.name + ', ' + UI.view + ' ' + (k + 2); im.loading = 'lazy'; im.decoding = 'async'; th.appendChild(im);
+        var im = el('img', 'shot'); im.src = A + src; im.alt = d.name + ', ' + UI.view + ' ' + (k + 2); im.loading = 'lazy'; im.decoding = 'async'; th.appendChild(im); setMock(im, src, im.alt);
       });
     }
     renderCtrl(key);
     animateIn(key);
     if (key === 'pros') preload((s.i + 1) % DATA.pros.length);
+  }
+
+
+  // screenshot yang sudah ditulis ulang jadi kode (themes/neo/mockups.js) menggantikan gambarnya dan punya reveal sendiri;
+  // proyek tanpa entri di MOCKS tetap memakai gambar. Berkas dimuat sekali, hanya bila bagian proyek dirender.
+  var mockLoad = null, mockIO = null, mockRO = null;
+  function withMocks(fn) {
+    if (window.MOCKS) return fn();
+    if (!mockLoad) {
+      mockLoad = [];
+      var sc = document.createElement('script');
+      sc.src = 'themes/neo/mockups.js?v=1';
+      sc.onload = function () { mockLoad.splice(0).forEach(function (f) { f(); }); };
+      sc.onerror = function () { mockLoad = []; };
+      document.head.appendChild(sc);
+    }
+    mockLoad.push(fn);
+  }
+  function mockScale(box) { var w = box.clientWidth; if (w) box.style.setProperty('--s', (w / 1100).toFixed(4)); }
+  function setMock(img, src, alt) {
+    var prev = img.nextElementSibling;
+    if (prev && prev.classList.contains('mock')) prev.remove();
+    img.style.display = '';
+    withMocks(function () {
+      var m = window.MOCKS && window.MOCKS[src];
+      if (!m || !img.isConnected || img.getAttribute('src') !== A + src) return;
+      var box = el('div', 'shot mock' + (img.classList.contains('hero') ? ' hero' : ''));
+      box.setAttribute('role', 'img'); box.setAttribute('aria-label', alt);
+      var stage = el('div', 'mock-stage', m.html()); stage.setAttribute('aria-hidden', 'true');
+      box.appendChild(stage);
+      img.style.display = 'none';
+      img.after(box);
+      mockScale(box);
+      if (!mockRO && window.ResizeObserver) mockRO = new ResizeObserver(function (es) { es.forEach(function (e) { mockScale(e.target); }); });
+      if (mockRO) mockRO.observe(box);
+      if (reduce || !('IntersectionObserver' in window)) { box.classList.add('play'); return; }
+      if (!mockIO) mockIO = new IntersectionObserver(function (es) {
+        es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('play'); mockIO.unobserve(e.target); } });
+      }, { threshold: 0.3 });
+      mockIO.observe(box);
+    });
   }
 
   // transisi isi panel saat berganti tab: muncul berurutan, halus
