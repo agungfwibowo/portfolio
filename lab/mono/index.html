@@ -549,6 +549,11 @@
       @media (max-width: 740px){
         .grid{ grid-template-columns:repeat(2,1fr); }
       }
+      @media (min-width: 681px) and (max-width: 900px){
+        .nav-links{ gap:6px; flex-wrap:nowrap; }
+        .nav-links a{ padding:12px 12px; letter-spacing:.1em; }
+        .nav-brand{ padding:11px 14px; }
+      }
       @media (max-width: 680px){
         body{ padding:6px; }
         :root{ --pad:18px; }
@@ -661,6 +666,7 @@
           <a href="#karya">KARYA <svg aria-hidden="true"><use href="#arr-r" /></svg></a>
           <a href="#keahlian">KEAHLIAN <svg aria-hidden="true"><use href="#arr-r" /></svg></a>
           <a href="#kontak">KONTAK <svg aria-hidden="true"><use href="#arr-r" /></svg></a>
+          <a href="../">LAB <svg aria-hidden="true"><use href="#arr-l" /></svg></a>
         </nav>
       </header>
 
@@ -673,7 +679,7 @@
         <svg class="hero-ast ha-1" aria-hidden="true"><use href="#ast" /></svg>
         <svg class="hero-ast ha-2" aria-hidden="true"><use href="#ast" /></svg>
         <div class="hero-portrait" data-plx="0.045">
-          <img src="assets/lp-hero-agung.webp" alt="Agung Fitrah Wibowo memakai coat gelap dan kacamata bulat, profil tiga perempat, foto hitam putih" width="1000" height="1500" />
+          <img src="../../assets/lp-hero-agung.webp" alt="Agung Fitrah Wibowo memakai coat gelap dan kacamata bulat, profil tiga perempat, foto hitam putih" width="1000" height="1500" />
         </div>
         <div class="hero-head" data-plx="0.07">
           <h1 class="dz">
@@ -716,7 +722,7 @@
           <article class="card rv" data-cat="design">
             <div class="card-visual">
               <div class="card-top"><span class="pill">DESIGN</span></div>
-              <img class="photo" src="assets/lp-design-desk.webp" alt="Meja desain dengan laptop, tablet gambar, dan stylus, foto hitam putih" loading="lazy" />
+              <img class="photo" src="../../assets/lp-design-desk.webp" alt="Meja desain dengan laptop, tablet gambar, dan stylus, foto hitam putih" loading="lazy" />
               <p class="card-detail">Interface design and prototyping. Every project starts here, as a design in Figma before a single line of code.</p>
             </div>
             <h3 class="card-name">Figma</h3>
@@ -725,7 +731,7 @@
           <article class="card rv" data-cat="code">
             <div class="card-visual">
               <div class="card-top"><span class="pill">CODE</span></div>
-              <img class="photo" src="assets/lp-dual-monitor-code.webp" alt="Dua monitor menampilkan kode, foto hitam putih" loading="lazy" />
+              <img class="photo" src="../../assets/lp-dual-monitor-code.webp" alt="Dua monitor menampilkan kode, foto hitam putih" loading="lazy" />
               <p class="card-detail">Semantic markup and careful styling, the base of every page I build.</p>
             </div>
             <h3 class="card-name">HTML &amp; CSS</h3>
@@ -734,7 +740,7 @@
           <article class="card rv" data-cat="code">
             <div class="card-visual">
               <div class="card-top"><span class="pill">CODE</span></div>
-              <img class="photo" src="assets/lp-monitor-code.webp" alt="Layar monitor dengan kode program, foto hitam putih" loading="lazy" />
+              <img class="photo" src="../../assets/lp-monitor-code.webp" alt="Layar monitor dengan kode program, foto hitam putih" loading="lazy" />
               <p class="card-detail">Interactivity and behaviour in the browser, from small details to full interfaces.</p>
             </div>
             <h3 class="card-name">JavaScript</h3>
@@ -743,7 +749,7 @@
           <article class="card rv" data-cat="code">
             <div class="card-visual">
               <div class="card-top"><span class="pill">CODE</span></div>
-              <img class="photo" src="assets/lp-laptop-code.webp" alt="Laptop menampilkan kode di meja kerja, foto hitam putih" loading="lazy" />
+              <img class="photo" src="../../assets/lp-laptop-code.webp" alt="Laptop menampilkan kode di meja kerja, foto hitam putih" loading="lazy" />
               <p class="card-detail">Component-based interfaces for web applications.</p>
             </div>
             <h3 class="card-name">React</h3>
@@ -752,7 +758,7 @@
           <article class="card rv" data-cat="code">
             <div class="card-visual">
               <div class="card-top"><span class="pill">CODE</span></div>
-              <img class="photo" src="assets/lp-dev-workspace.webp" alt="Ruang kerja developer dengan dua monitor, foto hitam putih" loading="lazy" />
+              <img class="photo" src="../../assets/lp-dev-workspace.webp" alt="Ruang kerja developer dengan dua monitor, foto hitam putih" loading="lazy" />
               <p class="card-detail">Reactive interfaces with the progressive framework.</p>
             </div>
             <h3 class="card-name">Vue.js</h3>
@@ -761,7 +767,7 @@
           <article class="card rv" data-cat="code">
             <div class="card-visual">
               <div class="card-top"><span class="pill">CODE</span></div>
-              <img class="photo" src="assets/lp-laptop-wood-desk.webp" alt="Laptop di meja kayu, foto hitam putih" loading="lazy" />
+              <img class="photo" src="../../assets/lp-laptop-wood-desk.webp" alt="Laptop di meja kayu, foto hitam putih" loading="lazy" />
               <p class="card-detail">Compiled components with very little boilerplate.</p>
             </div>
             <h3 class="card-name">Svelte</h3>
@@ -770,7 +776,7 @@
           <article class="card rv" data-cat="code">
             <div class="card-visual">
               <div class="card-top"><span class="pill">CODE</span></div>
-              <img class="photo" src="assets/lp-tablet-wireframe.webp" alt="Tablet menampilkan wireframe layout, foto hitam putih" loading="lazy" />
+              <img class="photo" src="../../assets/lp-tablet-wireframe.webp" alt="Tablet menampilkan wireframe layout, foto hitam putih" loading="lazy" />
               <p class="card-detail">Utility classes and ready components for fast, consistent styling.</p>
             </div>
             <h3 class="card-name">Tailwind &amp; Bootstrap</h3>
@@ -779,7 +785,7 @@
           <article class="card rv" data-cat="code">
             <div class="card-visual">
               <div class="card-top"><span class="pill">CODE</span></div>
-              <img class="photo" src="assets/lp-server-corridor.webp" alt="Koridor ruang server, foto hitam putih" loading="lazy" />
+              <img class="photo" src="../../assets/lp-server-corridor.webp" alt="Koridor ruang server, foto hitam putih" loading="lazy" />
               <p class="card-detail">Back-end work with Laravel and Yii2, including the SIMRS systems at RSUP H. Adam Malik.</p>
             </div>
             <h3 class="card-name">PHP, Laravel / Yii2</h3>
@@ -788,7 +794,7 @@
           <article class="card rv" data-cat="tools">
             <div class="card-visual">
               <div class="card-top"><span class="pill">TOOLS</span></div>
-              <img class="photo" src="assets/lp-keyboard-headphone.webp" alt="Keyboard, mouse, dan headphone di meja kerja, foto hitam putih" loading="lazy" />
+              <img class="photo" src="../../assets/lp-keyboard-headphone.webp" alt="Keyboard, mouse, dan headphone di meja kerja, foto hitam putih" loading="lazy" />
               <p class="card-detail">WordPress sites built with Divi, and Git to keep every change tracked.</p>
             </div>
             <h3 class="card-name">WordPress &amp; Git</h3>
@@ -806,22 +812,22 @@
 
         <div class="strip-scroll" id="processStrip">
           <div class="panel rv-mask">
-            <img class="photo" data-plx="0.05" src="assets/lp-sketch-wireframe.webp" alt="Tangan membuat sketsa wireframe di kertas, foto hitam putih" loading="lazy" />
+            <img class="photo" data-plx="0.05" src="../../assets/lp-sketch-wireframe.webp" alt="Tangan membuat sketsa wireframe di kertas, foto hitam putih" loading="lazy" />
             <div class="panel-cap"><div class="t">Design</div><div class="s">Design, in Figma</div></div>
           </div>
 
           <div class="panel code rv-mask">
-            <img class="photo" data-plx="0.05" src="assets/lp-typing-laptop.webp" alt="Tangan mengetik di keyboard laptop, foto hitam putih" loading="lazy" />
+            <img class="photo" data-plx="0.05" src="../../assets/lp-typing-laptop.webp" alt="Tangan mengetik di keyboard laptop, foto hitam putih" loading="lazy" />
             <div class="panel-cap"><div class="t">Code</div><div class="s">Code, clean and tidy</div></div>
           </div>
 
           <div class="panel hasil rv-mask">
-            <img class="photo" data-plx="0.05" src="assets/lp-hand-phone.webp" alt="Tangan memegang ponsel, foto hitam putih" loading="lazy" />
+            <img class="photo" data-plx="0.05" src="../../assets/lp-hand-phone.webp" alt="Tangan memegang ponsel, foto hitam putih" loading="lazy" />
             <div class="panel-cap"><div class="t">Hasil</div><div class="s">Hasil, live and usable</div></div>
           </div>
 
           <div class="panel since rv-mask">
-            <img class="photo top" data-plx="0.05" src="assets/lp-since-agung.webp" alt="Agung Fitrah Wibowo berdiri memakai coat gelap, foto hitam putih" loading="lazy" />
+            <img class="photo top" data-plx="0.05" src="../../assets/lp-since-agung.webp" alt="Agung Fitrah Wibowo berdiri memakai coat gelap, foto hitam putih" loading="lazy" />
             <div class="panel-cap"><div class="t">Creating since 2019</div><div class="s">Started in 2019, still going</div></div>
           </div>
         </div>
@@ -838,7 +844,7 @@
           <span class="ast-tr" aria-hidden="true"><svg><use href="#ast" /></svg></span>
           <span class="ast-bl" aria-hidden="true"><svg><use href="#ast" /></svg></span>
           <div class="band-photo rv-mask" data-plx="-0.04">
-            <img src="assets/lp-about-agung.webp" alt="Agung Fitrah Wibowo duduk memakai coat gelap dan kacamata hitam, foto hitam putih" width="980" height="1470" />
+            <img src="../../assets/lp-about-agung.webp" alt="Agung Fitrah Wibowo duduk memakai coat gelap dan kacamata hitam, foto hitam putih" width="980" height="1470" />
             <span class="ribbon">Front-End Developer * Front-End Developer *</span>
           </div>
           <div>
@@ -870,14 +876,14 @@
         <h2 class="sec-head works-head dz rv">Karya Pilihan</h2>
         <div class="works-strip rv">
           <article class="work dark">
-            <img class="photo" src="assets/lp-medical-building.webp" alt="Gedung fasilitas medis modern, foto hitam putih" loading="lazy" />
+            <img class="photo" src="../../assets/lp-medical-building.webp" alt="Gedung fasilitas medis modern, foto hitam putih" loading="lazy" />
             <span class="w-ast" aria-hidden="true"><svg><use href="#ast" /></svg></span>
             <div class="w-name dz2">SIMRS</div>
             <div class="w-org">RSUP H. Adam Malik, Medan</div>
             <p class="w-desc">Hospital information systems, as a Programmer/Developer in the SIMRS unit since May 2021.</p>
           </article>
           <article class="work light">
-            <img class="photo" src="assets/lp-campus-building.webp" alt="Gedung kampus modern, foto hitam putih" loading="lazy" />
+            <img class="photo" src="../../assets/lp-campus-building.webp" alt="Gedung kampus modern, foto hitam putih" loading="lazy" />
             <span class="w-ast" aria-hidden="true"><svg><use href="#ast" /></svg></span>
             <div class="w-name dz2">Faria</div>
             <div class="w-org">Faria Education Group</div>
@@ -895,7 +901,7 @@
         <h2 class="dz">Clean Code<br />Tidy Design</h2>
         <div class="gb-portrait" data-plx="0.05">
           <div class="gb-circle" aria-hidden="true"><svg><use href="#ast" /></svg></div>
-          <img src="assets/lp-closing-agung.webp" alt="Agung Fitrah Wibowo dari depan memakai kacamata bulat, foto hitam putih" width="760" height="1140" loading="lazy" />
+          <img src="../../assets/lp-closing-agung.webp" alt="Agung Fitrah Wibowo dari depan memakai kacamata bulat, foto hitam putih" width="760" height="1140" loading="lazy" />
         </div>
       </section>
 
@@ -934,6 +940,7 @@
             <a href="#karya">Karya</a>
             <a href="#keahlian">Keahlian</a>
             <a href="#kontak">Kontak</a>
+            <a href="../">Lab</a>
           </nav>
         </div>
       </footer>
