@@ -544,12 +544,30 @@ if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: re
   }
   @media (max-width: 760px) {
     .btn-pill.menu-toggle { display: inline-flex; }
+    .btn-pill.menu-toggle[aria-expanded="true"] { background: var(--ink); color: var(--cream); }
+    .menu-bars { position: relative; width: 14px; height: 8px; }
+    .menu-bars::before, .menu-bars::after {
+      content: ""; position: absolute; left: 0; right: 0; height: 2px; background: currentColor;
+      transition: transform .3s ease, top .3s ease;
+    }
+    .menu-bars::before { top: 0; }
+    .menu-bars::after { top: 6px; }
+    .menu-toggle[aria-expanded="true"] .menu-bars::before { top: 3px; transform: rotate(45deg); }
+    .menu-toggle[aria-expanded="true"] .menu-bars::after { top: 3px; transform: rotate(-45deg); }
     .nav-links {
       display: none; order: 3; width: 100%;
-      padding-top: 8px; border-top: 1px solid rgba(17, 17, 17, 0.14);
-      gap: 6px;
+      flex-direction: column; align-items: stretch; gap: 0;
+      padding: 4px 0 8px; border-top: 1px solid rgba(17, 17, 17, 0.14);
     }
     .nav-links.is-open { display: flex; }
+    .nav-links a {
+      justify-content: space-between; min-height: 52px; padding: 0 4px;
+      border-radius: 0; font-size: 18px; letter-spacing: -0.01em;
+      border-bottom: 1px solid rgba(17, 17, 17, 0.1);
+    }
+    .nav-links a:last-child { border-bottom: none; }
+    .nav-links a::after { content: "→"; font-weight: 600; }
+    .nav-links a:hover { background: transparent; }
   }
   @media (max-width: 640px) {
     .wrap, .nav-inner { padding-left: 16px; padding-right: 16px; }
@@ -625,7 +643,7 @@ if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: re
       <a href="#contact" data-t="navContact">Contact</a>
     </nav>
     <div class="nav-actions">
-      <button class="btn-pill light sm menu-toggle" id="menu-toggle" type="button" aria-expanded="false" aria-controls="primary-nav">Menu</button>
+      <button class="btn-pill light sm menu-toggle" id="menu-toggle" type="button" aria-expanded="false" aria-controls="primary-nav">Menu <span class="menu-bars" aria-hidden="true"></span></button>
       <button class="btn-pill light sm" id="lang-btn" type="button" aria-label="Switch language">ID</button>
       <a class="btn-pill sm" href="../" data-back data-t="backLab">← Lab</a>
     </div>
@@ -1280,16 +1298,24 @@ if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: re
   // Mobile Menu Toggle
   var menuBtn = document.getElementById('menu-toggle');
   var primaryNav = document.getElementById('primary-nav');
-  menuBtn.addEventListener('click', function () {
-    var open = primaryNav.classList.toggle('is-open');
+  function setMenu(open) {
+    primaryNav.classList.toggle('is-open', open);
     menuBtn.setAttribute('aria-expanded', String(open));
+  }
+  menuBtn.addEventListener('click', function () {
+    setMenu(!primaryNav.classList.contains('is-open'));
   });
   primaryNav.addEventListener('click', function (e) {
-    if (e.target.tagName === 'A') {
-      primaryNav.classList.remove('is-open');
-      menuBtn.setAttribute('aria-expanded', 'false');
-    }
+    if (e.target.closest('a')) setMenu(false);
   });
+  document.addEventListener('click', function (e) {
+    if (primaryNav.classList.contains('is-open') && !e.target.closest('.site-header')) setMenu(false);
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && primaryNav.classList.contains('is-open')) { setMenu(false); menuBtn.focus(); }
+  });
+  // Menu terbuka tidak ikut terbawa ke layout desktop saat jendela diperlebar
+  window.matchMedia('(min-width: 761px)').addEventListener('change', function (m) { if (m.matches) setMenu(false); });
 
   applyLang();
   renderProjects();
