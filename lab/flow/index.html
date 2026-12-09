@@ -546,6 +546,9 @@ if ("IntersectionObserver" in window && !matchMedia("(prefers-reduced-motion: re
     font-size:clamp(90px,19vw,300px);font-weight:700;letter-spacing:-.03em;line-height:.8;
     color:rgba(237,241,233,.075);text-align:center;user-select:none;pointer-events:none;
     white-space:nowrap;margin:24px 0 -.3em;
+    /* pudar dari bawah ke atas: bawah hilang, atas penuh */
+    -webkit-mask-image:linear-gradient(to top,transparent 10%,#000 90%);
+    mask-image:linear-gradient(to top,transparent 10%,#000 90%);
   }
   .foot-links{display:flex;gap:22px}
   .foot-links a{color:var(--text);text-decoration:none;transition:color .3s}
@@ -1593,6 +1596,44 @@ if ("IntersectionObserver" in window && !matchMedia("(prefers-reduced-motion: re
     chrome();
   });
   chrome();
+})();
+
+/* garis CTA: viewBox dulu 1200x460 + preserveAspectRatio="none", jadi di HP (section sempit tapi tinggi)
+   lengkungannya tertarik dan tampak tertekuk. Sekarang viewBox = ukuran asli section, titik tetap
+   proporsional, tapi radius lengkung tetap 50px (lebih kecil kalau ruangnya tidak cukup) */
+(function () {
+  var svg = document.querySelector(".cta-lines svg");
+  if (!svg) return;
+  // [x awal, y awal, y belokan, x akhir] dalam satuan desain 1200x460; y awal di luar kotak = mulai dari tepi
+  var SPEC = [[90, -10, 170, 330], [1110, -10, 250, 900], [60, 470, 280, 300]];
+  var ORIG = ["M 90 -10 L 90 120 Q 90 170 140 170 L 330 170", "M 1110 -10 L 1110 200 Q 1110 250 1060 250 L 900 250", "M 60 470 L 60 330 Q 60 280 110 280 L 300 280"];
+  var grad = svg.querySelector("linearGradient"), rect = svg.querySelector("mask rect"), mask = svg.querySelector("mask");
+  function fit() {
+    var w = svg.clientWidth, h = svg.clientHeight;
+    if (!w || !h) return;
+    var sx = w / 1200, sy = h / 460;
+    svg.setAttribute("viewBox", "0 0 " + w + " " + h);
+    svg.setAttribute("preserveAspectRatio", "xMidYMid meet");
+    var D = SPEC.map(function (c) {
+      var x = c[0] * sx, ys = c[1] < 0 ? -10 : c[1] > 460 ? h + 10 : c[1] * sy, yc = c[2] * sy, xe = c[3] * sx;
+      var dv = yc > ys ? 1 : -1, dh = xe > x ? 1 : -1;
+      var r = Math.min(50, Math.abs(yc - ys) / 2, Math.abs(xe - x) / 2);
+      var d = "M " + x + " " + ys + " L " + x + " " + (yc - dv * r) + " Q " + x + " " + yc + " " + (x + dh * r) + " " + yc + " L " + xe + " " + yc;
+      return d;
+    });
+    // path digandakan jadi lapisan trail oleh script lain, jadi dicocokkan lewat d aslinya
+    // (disimpan di data-o; salinan yang dibuat belakangan ikut membawa atribut ini)
+    svg.querySelectorAll("path").forEach(function (el) {
+      if (!el.dataset.o) el.dataset.o = el.getAttribute("d");
+      var i = ORIG.indexOf(el.dataset.o);
+      if (i > -1) el.setAttribute("d", D[i]);
+    });
+    grad.setAttribute("x2", w);
+    [mask, rect].forEach(function (el) { el.setAttribute("width", w); el.setAttribute("height", h + 40); });
+  }
+  fit();
+  if ("ResizeObserver" in window) new ResizeObserver(fit).observe(svg);
+  else addEventListener("resize", fit);
 })();
 </script>
 </body>

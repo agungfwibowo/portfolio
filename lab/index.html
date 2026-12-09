@@ -61,6 +61,11 @@ h1 .hl{display:inline-block;background:var(--fg);color:var(--paper);padding:.02e
 .thumb{position:relative;display:block;aspect-ratio:960/499;border:1px solid currentColor;background:color-mix(in srgb,var(--fg) 6%,var(--paper));overflow:hidden}
 .thumb img{display:block;width:100%;height:100%;object-fit:cover;object-position:top}
 .thumb.miss img{display:none}
+/* pratinjau langsung: halaman lab dirender di 1440px lalu diperkecil (skala --s dari JS);
+   tidak bisa diklik supaya seluruh baris tetap satu tautan; muncul setelah selesai memuat */
+.thumb iframe{position:absolute;top:0;left:0;width:1440px;height:749px;border:0;transform-origin:0 0;transform:scale(var(--s,.2));pointer-events:none;opacity:0;transition:opacity .4s}
+.thumb.live iframe{opacity:1}
+.thumb.live::after{display:none}
 .thumb.miss::after{content:attr(data-miss);position:absolute;inset:0;display:grid;place-items:center;padding:12px;text-align:center;font:400 12px/1.5 var(--mono);color:var(--fg)}
 .row:hover .thumb.miss::after,.row:focus-visible .thumb.miss::after{color:var(--on-acc-m)}
 
@@ -173,11 +178,7 @@ if (window.Lenis && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
     { href: 'scroll/', name: 'Scroll', date: '2026-10', img: 'lab-scroll.webp',
       id: 'Halaman diam di tempat. Scroll memindahkan isi langkah demi langkah dan bab demi bab, di atas latar kaca beralur dari shader.',
       en: 'The page stays put. Scrolling moves the content step by step and chapter by chapter, over a fluted glass background drawn by a shader.',
-      tech: 'three.js · GLSL' },
-    { href: 'glass.html', name: 'Glass', date: '2026-10', img: 'lab-glass.webp',
-      id: 'Bola kaca yang membiaskan teks di belakangnya, dengan panel untuk mengatur ketebalan, kekasaran, indeks bias, dan dispersi warna.',
-      en: 'A glass sphere refracting the text behind it, with a panel to tune thickness, roughness, index of refraction, and color dispersion.',
-      tech: 'three.js · lil-gui' }
+      tech: 'three.js · GLSL' }
   ]
   var T = {
     id: { skip: 'Lompat ke daftar', home: 'Situs utama', back: 'Kembali ke situs utama',
@@ -216,14 +217,47 @@ if (window.Lenis && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
       return '<li><a class="row" href="' + l.href + q + '"><span class="no">' + pad(i + 1) + '</span>' +
         '<div><h2>' + esc(l.name) + '</h2><p>' + esc(l[lang]) + '</p>' +
         '<span class="meta muted">' + esc(l.tech) + '<br>' + t.month[+d[1] - 1] + ' ' + d[0] + '</span></div>' +
-        '<span class="thumb" data-miss="' + esc(t.miss) + '"><img src="../assets/' + l.img + '" width="960" height="499" loading="lazy" alt="' + esc(t.shot + l.name) + '"></span></a></li>'
+        '<span class="thumb" data-src="' + l.href + q + '" data-miss="' + esc(t.miss) + '"><img src="../assets/' + l.img + '" width="960" height="499" loading="lazy" alt="' + esc(t.shot + l.name) + '"></span></a></li>'
     }).join('')
     // gambar gagal / belum ada: tampilkan label di kotaknya
     document.querySelectorAll('.thumb img').forEach(function (im) {
       var miss = function () { im.parentNode.classList.add('miss') }
       if (im.complete && !im.naturalWidth) miss(); else im.addEventListener('error', miss)
     })
+    live()
   }
+  // pratinjau langsung: iframe dimuat saat kotaknya dekat layar, dikosongkan lagi saat jauh
+  // (banyak lab pakai WebGL; browser membatasi jumlah konteks aktif). Gerak dikurangi / hemat data: tetap gambar
+  var liveOK = 'IntersectionObserver' in window &&
+    !matchMedia('(prefers-reduced-motion: reduce)').matches &&
+    !(navigator.connection && navigator.connection.saveData)
+  var io = liveOK && new IntersectionObserver(function (es) {
+    es.forEach(function (e) {
+      var box = e.target, f = box.querySelector('iframe')
+      if (e.isIntersecting && !f) {
+        f = document.createElement('iframe')
+        f.src = box.dataset.src
+        f.tabIndex = -1
+        f.setAttribute('aria-hidden', 'true')
+        f.setAttribute('scrolling', 'no')
+        f.setAttribute('loading', 'lazy')
+        f.addEventListener('load', function () { if (f.src !== 'about:blank') box.classList.add('live') })
+        box.appendChild(f)
+      } else if (!e.isIntersecting && f) {
+        box.classList.remove('live')
+        f.remove()
+      }
+    })
+  }, { rootMargin: '300px 0px' })
+  var ro = liveOK && 'ResizeObserver' in window && new ResizeObserver(function (es) {
+    es.forEach(function (e) { e.target.style.setProperty('--s', e.contentRect.width / 1440) })
+  })
+  function live() {
+    if (!liveOK) return
+    io.disconnect(); if (ro) ro.disconnect()
+    document.querySelectorAll('.thumb[data-src]').forEach(function (b) { io.observe(b); if (ro) ro.observe(b) })
+  }
+
   function syncTheme() {
     var t = T[lang], dark = root.dataset.theme === 'dark', b = $('theme-btn')
     b.textContent = dark ? t.light : t.dark
