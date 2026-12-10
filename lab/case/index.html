@@ -149,28 +149,28 @@ if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: re
   .h-icon.i6 { right: 6%; top: 42%; opacity: 0.48; transform: rotate(-12deg); }
   .h-icon.i7 { right: 18%; bottom: 18%; opacity: 0.78; transform: rotate(7deg); }
   .h-icon.i8 { right: 4%; bottom: 10%; opacity: 0.22; transform: rotate(-14deg); }
-  /* HP & tablet: teks hero selebar layar, jadi hanya 4 ikon, diperkecil, di celah kiri-kanan mockup HP.
-     Dihitung dari bawah hero supaya tetap di samping mockup walau tinggi teks berubah; topeng pudar tepi dimatikan
-     karena ikonnya justru di tepi */
+  /* HP & tablet: hanya 4 ikon, diperkecil, di dekat teks (di atas foto): di ruang kosong ujung baris judul dan
+     deskripsi, posisi dihitung dari atas hero. Tetap di belakang teks; topeng pudar tepi dimatikan karena ikonnya di tepi */
   @media (max-width: 820px) {
     .hero-scatter { -webkit-mask-image: none; mask-image: none; }
     .h-icon.i2, .h-icon.i4, .h-icon.i6, .h-icon.i8 { display: none; }
     .h-icon { width: 34px; height: 34px; }
-    .h-icon.i1 { left: 5px; top: auto; bottom: 371px; }
-    .h-icon.i5 { right: 5px; top: auto; bottom: 316px; }
-    .h-icon.i3 { left: 5px; bottom: 196px; }
-    .h-icon.i7 { right: 5px; bottom: 131px; }
+    .h-icon.i1 { left: 4px; top: 92px; }
+    .h-icon.i5 { right: 4px; top: 185px; }
+    .h-icon.i3 { left: 4px; top: 318px; bottom: auto; }
+    .h-icon.i7 { right: 6px; top: 322px; bottom: auto; }
   }
-  /* tablet: celahnya lebar, ikon digeser mendekati mockup */
+  /* tablet: teks lebih sempit dari layar, ikon digeser mendekati teks */
   @media (min-width: 561px) and (max-width: 820px) {
     .h-icon.i1, .h-icon.i3 { left: 8%; }
     .h-icon.i5, .h-icon.i7 { right: 8%; }
   }
-  /* HP sempit: celah di samping mockup cuma ~30px */
+  /* HP sempit: ruang kosong di ujung baris lebih sempit */
   @media (max-width: 380px) {
     .h-icon { width: 26px; height: 26px; }
     .h-icon.i1, .h-icon.i3 { left: 2px; }
     .h-icon.i5, .h-icon.i7 { right: 2px; }
+    .h-icon.i3, .h-icon.i7 { top: 372px; }
   }
   .hero-kicker {
     display: inline-block; padding: 5px 14px; margin-bottom: 16px;
